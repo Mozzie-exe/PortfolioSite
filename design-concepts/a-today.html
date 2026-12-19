@@ -177,10 +177,8 @@
   </div>
   <div class="grid" id="grid"></div>
 
-  <div class="group-title">Devlog</div>
-  <div class="group" id="list"></div>
 
-  <div class="about">
+  <div class="about" style="margin-top:40px">
     <div class="group">
       <h2>About me</h2>
       <p>Gameplay engineer building Unity games for PC and mobile. I care about game feel, readable shaders and frame budgets.</p>
@@ -238,15 +236,6 @@
       </div>
     </article>`).join('');
 
-  document.getElementById('list').innerHTML = DEVLOG.map(d => `
-    <div class="row">
-      <div class="icon" style="background:var(--fill);display:grid;place-items:center;text-align:center;line-height:1.1"><div><div style="font-size:12px;font-weight:600;color:#E5484D">${d.m}</div><div style="font-size:22px;font-weight:700">${d.d}</div></div></div>
-      <div class="meta" style="flex:1;min-width:0">
-        <div style="font-weight:600">${d.title}</div>
-        <div style="color:var(--secondary);font-size:14px">${d.game}</div>
-      </div>
-      <button class="btn-get">Read</button>
-    </div>`).join('');
 
   document.getElementById('sheet').innerHTML = `
     <div class="grabber"></div>
@@ -275,7 +264,7 @@
           <button class="btn-get">Download</button></div>`).join('')}
       </div>
     </section>
-    <section style="display:flex;gap:10px"><button class="btn-get" style="padding:10px 18px">Source on GitHub</button><button class="btn-get" style="padding:10px 18px">Read the devlog</button></section>`;
+    <section style="display:flex;gap:10px"><button class="btn-get" style="padding:10px 18px">Source on GitHub</button><button class="btn-get" style="padding:10px 18px">Watch trailer</button></section>`;
 
   if (location.hash === '#detail') document.body.classList.add('detail');
 </script>

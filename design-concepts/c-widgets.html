@@ -55,10 +55,6 @@
   .bars span { flex: 1; border-radius: 6px 6px 3px 3px; background: #DCE7FF; }
   .bars span:first-child { background: var(--blue); }
 
-  .devlog .date { display: flex; align-items: baseline; gap: 6px; margin-top: 6px; }
-  .devlog .date b { font-size: 40px; font-weight: 800; letter-spacing: -0.03em; line-height: 1; color: #E5484D; }
-  .devlog .date span { font-weight: 600; color: var(--ink-2); }
-  .devlog h3 { font-size: 16px; font-weight: 650; margin-top: 10px; line-height: 1.3; }
 
   .stack .chips { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 12px; }
   .stack .chips span { background: var(--fill); padding: 5px 10px; border-radius: 10px; font-size: 14px; font-weight: 550; }
@@ -153,7 +149,7 @@
 <div class="wrap">
   <div class="top">
     <div class="clock">Mozzie</div>
-    <nav class="links" aria-label="Main"><button>Games</button><button>Devlog</button><button>About</button><button style="background:var(--blue);color:#fff;font-weight:600">Contact</button></nav>
+    <nav class="links" aria-label="Main"><button>Games</button><button>About</button><button style="background:var(--blue);color:#fff;font-weight:600">Contact</button></nav>
   </div>
 
   <section class="bento" id="bento"></section>
@@ -198,10 +194,10 @@
       <div style="display:flex;gap:10px;align-items:center;margin-top:12px"><div style="width:44px;height:44px;border-radius:12px;overflow:hidden;flex:none"><img src="${GAMES[2].cover}" alt="" style="transform:scale(1.6)"></div><div style="font-weight:700;font-size:17px;line-height:1.2">${GAMES[2].title}</div></div>
       <div style="color:var(--ink-2);font-size:14px;margin-top:10px">Next up: the underground ruins and a save system rewrite.</div>
     </article>
-    <article class="wd devlog">
-      <div class="label"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M5 4h11l3 3v13H5z"/><path d="M9 10h6M9 14h6"/></svg>Latest devlog</div>
-      <div class="date"><b>12</b><span>Dec</span></div>
-      <h3>${DEVLOG[0].title}</h3>
+    <article class="wd" style="display:flex;flex-direction:column;justify-content:space-between">
+      <div class="label"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M6 3h8l4 4v14H6z"/><path d="M14 3v4h4M9 13h6M9 17h6"/></svg>Résumé</div>
+      <div><div style="font-weight:700;font-size:18px;line-height:1.25">Experience, skills and education</div>
+      <button style="margin-top:12px;background:var(--fill);color:var(--blue);font-weight:700;font-size:15px;padding:8px 16px;border-radius:999px">Download PDF</button></div>
     </article>
     <article class="wd stack">
       <div class="label"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="m12 3 9 5-9 5-9-5z"/><path d="m3 13 9 5 9-5"/></svg>Toolkit</div>

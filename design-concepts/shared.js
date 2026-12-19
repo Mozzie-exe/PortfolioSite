@@ -148,10 +148,4 @@ const ICONS = {
 };
 const PLATFORM_NAME = { windows: 'Windows', mac: 'macOS', linux: 'Linux', webgl: 'Browser', android: 'Android' };
 
-const DEVLOG = [
-  { d: '12', m: 'Dec', title: 'Neon Velocity 2.0: night tracks and a 120 fps mode', game: 'Neon Velocity' },
-  { d: '28', m: 'Nov', title: 'How the rift shader works in HDRP', game: 'Aether Rift' },
-  { d: '09', m: 'Nov', title: 'Villager schedules as ScriptableObjects', game: 'Eldoria' }
-];
-
 const fmt = n => n >= 1000 ? (n / 1000).toFixed(1).replace('.0', '') + 'K' : String(n);

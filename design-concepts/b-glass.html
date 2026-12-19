@@ -151,20 +151,20 @@
 <header class="nav">
   <div class="bar glass">
     <div class="brand"><span class="dot" id="brandDot"></span>Mozzie</div>
-    <button class="on">Games</button><button>Devlog</button><button>About</button><button class="cta">Contact</button>
+    <button class="on">Games</button><button>About</button><button class="cta">Contact</button>
   </div>
 </header>
 
 <main>
   <section class="intro">
     <h1>Games I build in Unity</h1>
-    <p>Kerem Güvenli, gameplay engineer. Download PC and mobile builds, read devlogs and see how each game was made.</p>
+    <p>Kerem Güvenli, gameplay engineer. Play PC and mobile builds and see what I built in each game.</p>
   </section>
 
   <article class="hero" id="hero"></article>
 
   <div class="filters">
-    <h3>Projects</h3>
+    <h3>Games</h3>
     <button class="chip on">All</button>
     <button class="chip glass">Released</button>
     <button class="chip glass">Demo</button>
@@ -186,7 +186,7 @@
 <nav class="tabbar" aria-label="Tabs">
   <div class="bar glass">
     <button class="on"><svg viewBox="0 0 24 24" fill="currentColor"><path d="M7 7h10a5 5 0 0 1 4.9 6l-.8 4a2.6 2.6 0 0 1-4.4 1.3L14.4 16H9.6l-2.3 2.3A2.6 2.6 0 0 1 2.9 17l-.8-4A5 5 0 0 1 7 7zm1 3v1.5H6.5v2H8V15h2v-1.5h1.5v-2H10V10zm8.5 1a1.2 1.2 0 1 0 0 2.4 1.2 1.2 0 0 0 0-2.4z"/></svg>Games</button>
-    <button><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M5 4h11l3 3v13H5z"/><path d="M9 10h6M9 14h6"/></svg>Devlog</button>
+    <button><svg viewBox="0 0 24 24" fill="currentColor"><path d="M3 6.5A2.5 2.5 0 0 1 5.5 4h13A2.5 2.5 0 0 1 21 6.5v11a2.5 2.5 0 0 1-2.5 2.5h-13A2.5 2.5 0 0 1 3 17.5zm2.2.3 6.8 5.4 6.8-5.4z"/></svg>Contact</button>
     <button><svg viewBox="0 0 24 24" fill="currentColor"><circle cx="12" cy="8" r="4.5"/><path d="M3.5 20.5c0-4 3.8-6.5 8.5-6.5s8.5 2.5 8.5 6.5z"/></svg>About</button>
   </div>
   <button class="round glass" aria-label="Search"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" style="width:22px;height:22px"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg></button>
@@ -237,7 +237,7 @@
     <div class="dv-body">
       <h2>${f.title}</h2>
       <div class="sub">${f.genre.join(', ')} · ${f.role} · ${f.year}</div>
-      <div class="seg glass"><button>Overview</button><button class="on">Builds</button><button>Devlog</button></div>
+      <div class="seg glass"><button>Overview</button><button class="on">Builds</button><button>Media</button></div>
       ${f.platforms.map(p => `
         <div class="build glass"><span class="pi">${ICONS[p]}</span>
           <div class="grow"><div style="font-weight:650">${PLATFORM_NAME[p]}</div><div>v${f.version} · ${f.size}</div></div>
