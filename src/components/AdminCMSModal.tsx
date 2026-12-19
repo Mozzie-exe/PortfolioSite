@@ -1,4 +1,6 @@
 import React, { useState } from 'react';
+import { updatePassword } from 'firebase/auth';
+import { auth } from '../lib/firebase';
 import { GameProject, GameBuild, PlatformType, GameStatus } from '../types';
 import { 
   X, Plus, Upload, Trash2, Edit3, Save, Sparkles, Check, 
@@ -36,8 +38,8 @@ export const AdminCMSModal: React.FC<AdminCMSModalProps> = ({
   const handleChangeAdminPassword = async (e: React.FormEvent) => {
     e.preventDefault();
     const newPass = newPasswordInput.trim();
-    if (!newPass || newPass.length < 4) {
-      setPasswordChangeErrorMsg('Password must be at least 4 characters long');
+    if (newPass.length < 10) {
+      setPasswordChangeErrorMsg('Use at least 10 characters.');
       return;
     }
 
@@ -46,32 +48,26 @@ export const AdminCMSModal: React.FC<AdminCMSModalProps> = ({
     setPasswordChangeSuccessMsg(null);
 
     try {
-      const res = await fetch('/api/admin/change-password', {
-        method: 'POST',
-        headers: { 
-          'Content-Type': 'application/json',
-          'x-admin-key': adminToken
-        },
-        body: JSON.stringify({ newPassword: newPass })
-      });
-
-      const contentType = res.headers.get('content-type');
-      if (contentType && contentType.includes('application/json')) {
-        const data = await res.json();
-        if (!res.ok) throw new Error(data.error || 'Failed to change password');
-      }
+      if (!auth.currentUser) throw Object.assign(new Error(), { code: 'auth/requires-recent-login' });
+      // Firebase Auth stores the new password; nothing is kept in the browser.
+      await updatePassword(auth.currentUser, newPass);
+      setPasswordChangeSuccessMsg('Password changed. Use the new one next time you sign in.');
+      setNewPasswordInput('');
+      setTimeout(() => {
+        setShowPasswordChangeModal(false);
+        setPasswordChangeSuccessMsg(null);
+      }, 2500);
     } catch (err: any) {
-      console.warn('Backend API change-password unreachable or static deployment, saving locally:', err);
+      setPasswordChangeErrorMsg(
+        err?.code === 'auth/requires-recent-login'
+          ? 'For security, sign out and sign in again, then change the password.'
+          : err?.code === 'auth/weak-password'
+          ? 'That password is too weak. Pick a longer one.'
+          : 'Could not change the password. Try again.'
+      );
+    } finally {
+      setChangingPassword(false);
     }
-
-    localStorage.setItem('mozzie_admin_token', newPass);
-    setPasswordChangeSuccessMsg('Admin password updated successfully! Please use your new password next time.');
-    setNewPasswordInput('');
-    setTimeout(() => {
-      setShowPasswordChangeModal(false);
-      setPasswordChangeSuccessMsg(null);
-    }, 2500);
-    setChangingPassword(false);
   };
 
   // Form Fields State
@@ -268,7 +264,7 @@ export const AdminCMSModal: React.FC<AdminCMSModalProps> = ({
       const res = await fetch('/api/upload', {
         method: 'POST',
         headers: {
-          'x-admin-key': adminToken || '!X030507akg'
+          'x-admin-key': adminToken
         },
         body: uploadFormData,
         signal: controller.signal

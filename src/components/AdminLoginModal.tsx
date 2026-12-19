@@ -1,12 +1,32 @@
 import React, { useState } from 'react';
-import { Lock, KeyRound, ShieldCheck, ShieldAlert, Eye, EyeOff, X, ArrowRight } from 'lucide-react';
+import { signInAdmin } from '../lib/firebase';
+import { Lock, Mail, KeyRound, ShieldCheck, ShieldAlert, Eye, EyeOff, X, ArrowRight } from 'lucide-react';
 
 interface AdminLoginModalProps {
   onClose: () => void;
-  onSuccessLogin: (token: string) => void;
+  onSuccessLogin: (apiToken: string | null) => void;
 }
 
+const authErrorMessage = (code: string | undefined) => {
+  switch (code) {
+    case 'auth/invalid-credential':
+    case 'auth/wrong-password':
+    case 'auth/user-not-found':
+    case 'auth/invalid-email':
+      return 'Email or password is incorrect.';
+    case 'auth/too-many-requests':
+      return 'Too many attempts. Wait a few minutes and try again.';
+    case 'auth/operation-not-allowed':
+      return 'Email/password sign-in is turned off in Firebase Authentication.';
+    case 'auth/network-request-failed':
+      return 'No connection to Firebase. Check your network and try again.';
+    default:
+      return 'Sign-in failed. Try again.';
+  }
+};
+
 export const AdminLoginModal: React.FC<AdminLoginModalProps> = ({ onClose, onSuccessLogin }) => {
+  const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
   const [showPassword, setShowPassword] = useState(false);
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
@@ -14,57 +34,39 @@ export const AdminLoginModal: React.FC<AdminLoginModalProps> = ({ onClose, onSuc
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
-    const entered = password.trim();
-    if (!entered) return;
+    if (!email.trim() || !password) return;
 
     setLoading(true);
     setErrorMsg(null);
 
-    let apiSuccess = false;
-    let apiToken = entered;
+    // 1. Firebase Auth checks the password on Google's servers.
+    try {
+      await signInAdmin(email.trim(), password);
+    } catch (err: any) {
+      setErrorMsg(authErrorMessage(err?.code));
+      setLoading(false);
+      return;
+    }
 
+    // 2. Optional: if the Express backend is deployed, get a token for uploads.
+    let apiToken: string | null = null;
     try {
       const res = await fetch('/api/admin/verify', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ password: entered })
+        body: JSON.stringify({ password })
       });
-
-      const contentType = res.headers.get('content-type');
-      if (contentType && contentType.includes('application/json')) {
+      const contentType = res.headers.get('content-type') || '';
+      if (res.ok && contentType.includes('application/json')) {
         const data = await res.json();
-        if (res.ok && data && data.success) {
-          apiSuccess = true;
-          apiToken = data.token || entered;
-        } else if (data && data.error) {
-          setErrorMsg(data.error);
-          setLoading(false);
-          return;
-        }
+        if (data?.success && data.token) apiToken = data.token;
       }
-    } catch (err) {
-      console.warn('Backend API verify unreachable or static deployment, using fallback check:', err);
+    } catch {
+      // Static hosting (GitHub Pages): no backend, Firestore-only mode.
     }
 
-    if (apiSuccess) {
-      onSuccessLogin(apiToken);
-      setLoading(false);
-      return;
-    }
-
-    // Client-side fallback check for static hosting (Vercel / GitHub Pages)
-    const storedToken = localStorage.getItem('mozzie_admin_token');
-    const validKeys = ['!X030507akg', 'mozzie2026'];
-    if (storedToken) validKeys.push(storedToken);
-
-    if (validKeys.includes(entered)) {
-      onSuccessLogin(entered);
-      setLoading(false);
-      return;
-    }
-
-    setErrorMsg('Incorrect admin password. Please check your passcode and try again.');
     setLoading(false);
+    onSuccessLogin(apiToken);
   };
 
   return (
@@ -111,20 +113,43 @@ export const AdminLoginModal: React.FC<AdminLoginModalProps> = ({ onClose, onSuc
           )}
 
           <div>
-            <label className="block text-xs font-mono uppercase tracking-wider text-slate-300 mb-2 font-semibold">
-              Admin Passcode / Key
+            <label htmlFor="admin-email" className="block text-xs font-mono uppercase tracking-wider text-slate-300 mb-2 font-semibold">
+              Email
+            </label>
+            <div className="relative">
+              <div className="absolute inset-y-0 left-0 pl-3.5 flex items-center pointer-events-none text-slate-500">
+                <Mail className="w-4 h-4" />
+              </div>
+              <input
+                id="admin-email"
+                type="email"
+                autoComplete="username"
+                value={email}
+                onChange={(e) => setEmail(e.target.value)}
+                placeholder="admin@example.com"
+                className="w-full pl-10 pr-4 py-3 rounded-xl bg-white/[0.04] border border-white/10 focus:border-purple-500 focus:bg-white/[0.08] text-white text-sm focus:outline-none focus:ring-1 focus:ring-purple-500 transition-all"
+                autoFocus
+                required
+              />
+            </div>
+          </div>
+
+          <div>
+            <label htmlFor="admin-password" className="block text-xs font-mono uppercase tracking-wider text-slate-300 mb-2 font-semibold">
+              Password
             </label>
             <div className="relative">
               <div className="absolute inset-y-0 left-0 pl-3.5 flex items-center pointer-events-none text-slate-500">
                 <KeyRound className="w-4 h-4" />
               </div>
               <input
+                id="admin-password"
                 type={showPassword ? 'text' : 'password'}
+                autoComplete="current-password"
                 value={password}
                 onChange={(e) => setPassword(e.target.value)}
-                placeholder="Enter admin passcode..."
+                placeholder="Password"
                 className="w-full pl-10 pr-10 py-3 rounded-xl bg-white/[0.04] border border-white/10 focus:border-purple-500 focus:bg-white/[0.08] text-white text-sm focus:outline-none focus:ring-1 focus:ring-purple-500 transition-all"
-                autoFocus
                 required
               />
               <button
@@ -147,7 +172,7 @@ export const AdminLoginModal: React.FC<AdminLoginModalProps> = ({ onClose, onSuc
             </button>
             <button
               type="submit"
-              disabled={loading || !password.trim()}
+              disabled={loading || !email.trim() || !password}
               className="px-5 py-2.5 rounded-xl bg-gradient-to-r from-purple-500 to-violet-600 hover:from-purple-400 hover:to-violet-500 text-slate-950 font-mono text-xs font-black uppercase tracking-wider shadow-[0_0_20px_rgba(168,85,247,0.4)] hover:shadow-[0_0_25px_rgba(168,85,247,0.6)] transition-all flex items-center gap-2 disabled:opacity-50 cursor-pointer"
             >
               {loading ? (

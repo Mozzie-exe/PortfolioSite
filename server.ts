@@ -2,6 +2,7 @@ import express from 'express';
 import path from 'path';
 import fs from 'fs';
 import multer from 'multer';
+import crypto from 'crypto';
 import { createServer as createViteServer } from 'vite';
 import { INITIAL_GAMES } from './src/data/initialGames.js';
 import type { GameProject } from './src/types.js';
@@ -9,9 +10,10 @@ import type { GameProject } from './src/types.js';
 const app = express();
 const PORT = 3000;
 
-// Enable JSON parsing with 2GB limit for large file uploads
-app.use(express.json({ limit: '2000mb' }));
-app.use(express.urlencoded({ extended: true, limit: '2000mb' }));
+// JSON bodies are game records (cover images may be inlined), never build files.
+// Build files go through multer on /api/upload, which has its own limit.
+app.use(express.json({ limit: '25mb' }));
+app.use(express.urlencoded({ extended: true, limit: '1mb' }));
 
 // Directories (uses /tmp on Vercel / serverless environments to avoid read-only filesystem errors)
 const isServerless = Boolean(process.env.VERCEL || process.env.NOW_REGION || process.env.AWS_LAMBDA_FUNCTION_NAME);
@@ -89,56 +91,80 @@ const storage = multer.diskStorage({
   }
 });
 
+// Only media and build archives may be uploaded. HTML, SVG, JS and similar
+// files are refused so an upload can never become a page on this domain.
+const ALLOWED_UPLOAD = /\.(png|jpe?g|webp|gif|avif|mp4|webm|mov|zip|rar|7z|apk|aab|exe|msi|dmg|pkg|AppImage|tar|gz|xz)$/i;
+
 const upload = multer({
   storage,
+  fileFilter: (req, file, cb) => {
+    if (ALLOWED_UPLOAD.test(file.originalname)) return cb(null, true);
+    cb(new Error('This file type is not allowed. Upload an image, a video or a build archive.'));
+  },
   limits: { fileSize: 2000 * 1024 * 1024 } // 2GB (2000MB) max limit per file for game builds
 });
 
-// Admin config storage
-const ADMIN_FILE = path.join(DATA_DIR, 'admin.json');
+// Admin auth: the password comes from the ADMIN_PASSWORD environment variable
+// (set it in Vercel > Settings > Environment Variables or a local .env file).
+// Without it, every admin route is disabled. Nothing secret lives in the repo.
+const ADMIN_PASSWORD = process.env.ADMIN_PASSWORD || '';
+const TOKEN_TTL_MS = 12 * 60 * 60 * 1000; // admin tokens expire after 12 hours
+// Signing key derived from the password: changing the password invalidates old tokens.
+const TOKEN_KEY = crypto.createHash('sha256').update('mozzie-admin:' + ADMIN_PASSWORD).digest();
 
-function getAdminConfig() {
-  try {
-    if (fs.existsSync(ADMIN_FILE)) {
-      const data = fs.readFileSync(ADMIN_FILE, 'utf-8');
-      return JSON.parse(data);
-    }
-  } catch (err) {
-    console.error('Error reading admin.json:', err);
-  }
-  const defaultConfig = { password: 'mozzie2026', token: 'mozzie-admin-secret-token-2026' };
-  saveAdminConfig(defaultConfig);
-  return defaultConfig;
+function safeEqual(a: string, b: string): boolean {
+  // Compare hashes so the comparison time does not leak the length or content.
+  const ha = crypto.createHash('sha256').update(a).digest();
+  const hb = crypto.createHash('sha256').update(b).digest();
+  return crypto.timingSafeEqual(ha, hb);
 }
 
-function saveAdminConfig(config: { password: string; token: string }) {
-  try {
-    fs.writeFileSync(ADMIN_FILE, JSON.stringify(config, null, 2), 'utf-8');
-  } catch (err) {
-    console.error('Error saving admin.json:', err);
-  }
+function signToken(expiresAt: number): string {
+  const payload = String(expiresAt);
+  const sig = crypto.createHmac('sha256', TOKEN_KEY).update(payload).digest('base64url');
+  return `${payload}.${sig}`;
 }
 
-// Middleware to verify Admin Header for restricted routes
+function isValidToken(token: string): boolean {
+  const [payload, sig] = token.split('.');
+  if (!payload || !sig) return false;
+  const expiresAt = Number(payload);
+  if (!Number.isFinite(expiresAt) || expiresAt < Date.now()) return false;
+  const expected = crypto.createHmac('sha256', TOKEN_KEY).update(payload).digest('base64url');
+  return safeEqual(sig, expected);
+}
+
+// Simple in-memory brute-force brake for the login endpoint.
+const loginAttempts = new Map<string, { count: number; resetAt: number }>();
+function tooManyAttempts(ip: string): boolean {
+  const now = Date.now();
+  const entry = loginAttempts.get(ip);
+  if (!entry || entry.resetAt < now) {
+    loginAttempts.set(ip, { count: 1, resetAt: now + 15 * 60 * 1000 });
+    return false;
+  }
+  entry.count += 1;
+  return entry.count > 10;
+}
+
+// Middleware: only requests carrying a valid, unexpired admin token pass.
 function requireAdminAuth(req: express.Request, res: express.Response, next: express.NextFunction) {
-  const adminKey = (req.headers['x-admin-key'] || req.headers.authorization?.replace('Bearer ', '')) as string;
-  const config = getAdminConfig();
-
-  if (
-    !adminKey ||
-    (adminKey !== config.token && adminKey !== config.password && adminKey !== '!X030507akg' && adminKey !== 'mozzie2026' && adminKey.trim().length === 0)
-  ) {
-    return res.status(401).json({ 
-      error: 'Admin authentication required. Only Kerem (Admin) can upload or modify game projects.' 
-    });
+  if (!ADMIN_PASSWORD) {
+    return res.status(503).json({ error: 'Admin API is disabled: ADMIN_PASSWORD is not set on the server.' });
   }
-
+  const header = (req.headers['x-admin-key'] || req.headers.authorization?.replace('Bearer ', '') || '') as string;
+  if (!header || !isValidToken(header)) {
+    return res.status(401).json({ error: 'Admin sign-in required.' });
+  }
   return next();
 }
 
 // Serve uploads directory publicly for browser preview and direct downloads
 app.use('/uploads', express.static(UPLOADS_DIR, {
   setHeaders: (res, filePath) => {
+    // Never let the browser guess a type (stops an upload being run as HTML/JS).
+    res.setHeader('X-Content-Type-Options', 'nosniff');
+    res.setHeader('Content-Security-Policy', "default-src 'none'; img-src 'self'; media-src 'self'; style-src 'unsafe-inline'");
     // If it's a build file, set attachment download header
     if (filePath.includes('/builds/') || filePath.endsWith('.zip') || filePath.endsWith('.apk') || filePath.endsWith('.exe') || filePath.endsWith('.AppImage')) {
       const fileName = path.basename(filePath);
@@ -151,31 +177,23 @@ app.use('/uploads', express.static(UPLOADS_DIR, {
 
 // Admin Authentication Endpoints
 app.post('/api/admin/verify', (req, res) => {
-  const { password } = req.body;
-  const config = getAdminConfig();
+  if (!ADMIN_PASSWORD) {
+    return res.status(503).json({ error: 'Admin API is disabled: ADMIN_PASSWORD is not set on the server.' });
+  }
+  if (tooManyAttempts(req.ip || 'unknown')) {
+    return res.status(429).json({ error: 'Too many attempts. Try again in 15 minutes.' });
+  }
 
+  const password = typeof req.body?.password === 'string' ? req.body.password : '';
   if (!password) {
     return res.status(400).json({ error: 'Password is required' });
   }
-
-  if (password === config.password || password === config.token) {
-    return res.json({ success: true, token: config.token });
+  if (!safeEqual(password, ADMIN_PASSWORD)) {
+    return res.status(401).json({ error: 'Incorrect admin password.' });
   }
 
-  return res.status(401).json({ error: 'Incorrect admin password.' });
-});
-
-app.post('/api/admin/change-password', requireAdminAuth, (req, res) => {
-  const { newPassword } = req.body;
-  if (!newPassword || newPassword.trim().length < 4) {
-    return res.status(400).json({ error: 'New password must be at least 4 characters long.' });
-  }
-
-  const config = getAdminConfig();
-  config.password = newPassword.trim();
-  saveAdminConfig(config);
-
-  return res.json({ success: true, message: 'Admin password updated successfully!' });
+  loginAttempts.delete(req.ip || 'unknown');
+  return res.json({ success: true, token: signToken(Date.now() + TOKEN_TTL_MS) });
 });
 
 // 1. Get all game projects
@@ -311,10 +329,10 @@ app.post('/api/games/:id/reviews', (req, res) => {
 
   const newReview = {
     id: 'rev-' + Date.now(),
-    author: String(author).trim(),
-    rating: Number(rating) || 5,
+    author: String(author).trim().slice(0, 60),
+    rating: Math.min(5, Math.max(1, Math.round(Number(rating) || 5))),
     date: new Date().toISOString().split('T')[0],
-    comment: String(comment).trim()
+    comment: String(comment).trim().slice(0, 1000)
   };
 
   game.reviews = game.reviews || [];
@@ -332,11 +350,15 @@ app.get('/api/download', (req, res) => {
   }
 
   // Sanitize path to prevent directory traversal
-  let safeRelativePath = fileParam.replace(/^(\/uploads\/|uploads\/)/, '');
-  safeRelativePath = path.normalize(safeRelativePath).replace(/^(\.\.[\/\\])+/, '');
-  const absolutePath = path.join(UPLOADS_DIR, safeRelativePath);
+  const relativePath = fileParam.replace(/^(\/uploads\/|uploads\/)/, '');
+  const absolutePath = path.resolve(UPLOADS_DIR, relativePath);
 
-  if (!fs.existsSync(absolutePath)) {
+  // The resolved path must stay inside the uploads folder.
+  if (!absolutePath.startsWith(path.resolve(UPLOADS_DIR) + path.sep)) {
+    return res.status(400).send('Invalid file path');
+  }
+
+  if (!fs.existsSync(absolutePath) || !fs.statSync(absolutePath).isFile()) {
     return res.status(404).send('Build file not found on server. It may have been removed or uploaded as an external link.');
   }
 

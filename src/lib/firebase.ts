@@ -12,6 +12,13 @@ import {
   arrayUnion,
   increment
 } from 'firebase/firestore';
+import {
+  getAuth,
+  signInWithEmailAndPassword,
+  signOut,
+  onAuthStateChanged,
+  User
+} from 'firebase/auth';
 import { GameProject, ReviewItem } from '../types';
 import firebaseConfig from '../../firebase-applet-config.json';
 
@@ -23,7 +30,25 @@ export const db = firebaseConfig.firestoreDatabaseId && firebaseConfig.firestore
   ? getFirestore(app, firebaseConfig.firestoreDatabaseId)
   : getFirestore(app);
 
+export const auth = getAuth(app);
+
 const GAMES_COLLECTION = 'games';
+
+/**
+ * Admin sign-in goes through Firebase Auth. The password is checked by Google,
+ * never by code shipped to the browser. Firestore rules decide who may write.
+ */
+export function signInAdmin(email: string, password: string) {
+  return signInWithEmailAndPassword(auth, email, password);
+}
+
+export function signOutAdmin() {
+  return signOut(auth);
+}
+
+export function watchAuth(onChange: (user: User | null) => void) {
+  return onAuthStateChanged(auth, onChange);
+}
 
 // Helper to sanitize undefined values before saving to Firestore
 function sanitizeGame(game: GameProject): Record<string, any> {
@@ -106,32 +131,15 @@ export async function incrementLikesInFirestore(gameId: string): Promise<void> {
 }
 
 /**
- * Increment downloads count for a game and specific build
+ * Increment downloads count for a game and, optionally, one build.
+ * Per-build counts live in a separate `buildDownloads` map so visitors never
+ * need write access to the `builds` array (which holds the download links).
  */
 export async function incrementDownloadsInFirestore(gameId: string, buildId?: string): Promise<void> {
   const docRef = doc(db, GAMES_COLLECTION, gameId);
-  try {
-    const docSnap = await getDoc(docRef);
-    if (docSnap.exists()) {
-      const data = docSnap.data() as GameProject;
-      const updatedDownloads = (data.downloadsCount || 0) + 1;
-      let updatedBuilds = data.builds || [];
-      if (buildId) {
-        updatedBuilds = updatedBuilds.map((b) =>
-          b.id === buildId ? { ...b, downloadCount: (b.downloadCount || 0) + 1 } : b
-        );
-      }
-      await updateDoc(docRef, {
-        downloadsCount: updatedDownloads,
-        builds: updatedBuilds
-      });
-      return;
-    }
-  } catch (e) {
-    console.warn('Could not update build download count in Firestore, falling back to increment:', e);
+  const update: Record<string, any> = { downloadsCount: increment(1) };
+  if (buildId) {
+    update[`buildDownloads.${buildId}`] = increment(1);
   }
-
-  await updateDoc(docRef, {
-    downloadsCount: increment(1)
-  });
+  await updateDoc(docRef, update);
 }

@@ -17,7 +17,9 @@ import {
   deleteGameFromFirestore,
   addReviewToFirestore,
   incrementLikesInFirestore,
-  incrementDownloadsInFirestore
+  incrementDownloadsInFirestore,
+  watchAuth,
+  signOutAdmin
 } from './lib/firebase';
 
 export default function App() {
@@ -73,13 +75,20 @@ export default function App() {
     }
   }, [games]);
 
-  // Admin Auth State
-  const [isAdminLoggedIn, setIsAdminLoggedIn] = useState<boolean>(() => {
-    return localStorage.getItem('mozzie_admin_logged_in') === 'true';
-  });
+  // Admin auth comes from Firebase Auth; the session survives reloads.
+  // This flag only decides what the UI shows. Firestore rules do the real check.
+  const [isAdminLoggedIn, setIsAdminLoggedIn] = useState<boolean>(false);
+  // Optional token for the Express API (uploads) when that backend is deployed.
   const [adminToken, setAdminToken] = useState<string>(() => {
-    return localStorage.getItem('mozzie_admin_token') || '!X030507akg';
+    return sessionStorage.getItem('mozzie_api_token') || '';
   });
+
+  useEffect(() => {
+    // Old builds kept passwords in localStorage; remove them.
+    localStorage.removeItem('mozzie_admin_token');
+    localStorage.removeItem('mozzie_admin_logged_in');
+    return watchAuth((user) => setIsAdminLoggedIn(Boolean(user)));
+  }, []);
 
   // Modal toggles
   const [adminOpen, setAdminOpen] = useState(false);
@@ -87,18 +96,21 @@ export default function App() {
   const [aboutOpen, setAboutOpen] = useState(false);
   const [contactOpen, setContactOpen] = useState(false);
 
-  const handleSuccessAdminLogin = (token: string) => {
+  const handleSuccessAdminLogin = (apiToken: string | null) => {
     setIsAdminLoggedIn(true);
-    setAdminToken(token);
-    localStorage.setItem('mozzie_admin_logged_in', 'true');
-    localStorage.setItem('mozzie_admin_token', token);
+    if (apiToken) {
+      setAdminToken(apiToken);
+      sessionStorage.setItem('mozzie_api_token', apiToken);
+    }
     setAdminLoginOpen(false);
     setAdminOpen(true);
   };
 
-  const handleLogoutAdmin = () => {
+  const handleLogoutAdmin = async () => {
+    await signOutAdmin().catch((err) => console.warn('Sign-out failed:', err));
     setIsAdminLoggedIn(false);
-    localStorage.removeItem('mozzie_admin_logged_in');
+    setAdminToken('');
+    sessionStorage.removeItem('mozzie_api_token');
     setAdminOpen(false);
   };
 
@@ -206,9 +218,7 @@ export default function App() {
           ? {
               ...g,
               downloadsCount: g.downloadsCount + 1,
-              builds: g.builds.map((b) =>
-                b.id === buildId ? { ...b, downloadCount: (b.downloadCount || 0) + 1 } : b
-              )
+              buildDownloads: { ...g.buildDownloads, [buildId]: (g.buildDownloads?.[buildId] || 0) + 1 }
             }
           : g
       )
@@ -219,9 +229,7 @@ export default function App() {
           ? {
               ...prev,
               downloadsCount: prev.downloadsCount + 1,
-              builds: prev.builds.map((b) =>
-                b.id === buildId ? { ...b, downloadCount: (b.downloadCount || 0) + 1 } : b
-              )
+              buildDownloads: { ...prev.buildDownloads, [buildId]: (prev.buildDownloads?.[buildId] || 0) + 1 }
             }
           : null
       );

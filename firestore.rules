@@ -1,9 +1,44 @@
 rules_version = '2';
 service cloud.firestore {
   match /databases/{database}/documents {
+
+    // Admin = the Firebase Auth account whose UID is listed here.
+    // Replace ADMIN_UID_HERE with your UID from
+    // Firebase Console > Authentication > Users (copy the "User UID" column).
+    function isAdmin() {
+      return request.auth != null && request.auth.uid in ['ADMIN_UID_HERE'];
+    }
+
+    // A counter may only stay the same or go up by exactly one per write.
+    function bumpedByAtMostOne(field) {
+      let before = resource.data.get(field, 0);
+      let after = request.resource.data.get(field, 0);
+      return after is int && (after == before || after == before + 1);
+    }
+
+    // Visitors may only like a game or record a download.
+    // They can never touch titles, builds, download links or anything else.
+    function isPublicCounterUpdate() {
+      let changed = request.resource.data.diff(resource.data).affectedKeys();
+      let perBuildBefore = resource.data.get('buildDownloads', {});
+      let perBuildAfter = request.resource.data.get('buildDownloads', {});
+      return changed.hasOnly(['likesCount', 'downloadsCount', 'buildDownloads'])
+        && bumpedByAtMostOne('likesCount')
+        && bumpedByAtMostOne('downloadsCount')
+        && perBuildAfter is map
+        && perBuildAfter.diff(perBuildBefore).removedKeys().size() == 0
+        && perBuildAfter.diff(perBuildBefore).affectedKeys().size() <= 1;
+    }
+
     match /games/{gameId} {
       allow read: if true;
-      allow write: if true;
+      allow create, delete: if isAdmin();
+      allow update: if isAdmin() || isPublicCounterUpdate();
+    }
+
+    // Everything else is closed.
+    match /{document=**} {
+      allow read, write: if false;
     }
   }
 }

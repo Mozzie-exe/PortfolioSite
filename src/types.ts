@@ -75,6 +75,7 @@ export interface GameProject {
   reviews: ReviewItem[];
   downloadsCount: number;
   likesCount: number;
+  buildDownloads?: Record<string, number>; // per-build download counts, keyed by build id
 }
 
 export interface FilterState {
