@@ -171,8 +171,6 @@
 <script src="shared.js"></script>
 <script>
   const f = GAMES[0];
-  const total = GAMES.reduce((a, g) => a + g.downloads, 0);
-  const max = Math.max(...GAMES.map(g => g.downloads));
   const plats = g => `<span class="plats">${g.platforms.map(p => `<span title="${PLATFORM_NAME[p]}">${ICONS[p]}</span>`).join('')}</span>`;
   const st = { 'Released': ['#E7F6EE', '#1C7A47'], 'Playable Demo': ['#FFF2DB', '#8A5300'], 'Early Access': ['#E9EDFF', '#3B3FC9'] };
 
@@ -192,26 +190,26 @@
       <div class="inner">
         <div class="ic"><img src="${f.cover}" alt=""></div>
         <div><h2>${f.title}</h2><p>${f.tagline}</p></div>
-        <button class="get">Get</button>
+        <button class="get">View project</button>
       </div>
     </article>
     <article class="wd">
-      <div class="label"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M12 4v11m0 0-4.5-4.5M12 15l4.5-4.5M5 20h14"/></svg>Downloads</div>
-      <div class="num">${fmt(total)}</div><div>across ${GAMES.length} games</div>
-      <div class="bars">${[...GAMES].sort((a, b) => b.downloads - a.downloads).map(g => `<span style="height:${Math.max(14, g.downloads / max * 100)}%" title="${g.title}"></span>`).join('')}</div>
+      <div class="label"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M14.7 6.3a4 4 0 0 0-5.4 5.4L3 18l3 3 6.3-6.3a4 4 0 0 0 5.4-5.4l-2.5 2.5-2.4-.6-.6-2.4z"/></svg>Now building</div>
+      <div style="display:flex;gap:10px;align-items:center;margin-top:12px"><div style="width:44px;height:44px;border-radius:12px;overflow:hidden;flex:none"><img src="${GAMES[2].cover}" alt="" style="transform:scale(1.6)"></div><div style="font-weight:700;font-size:17px;line-height:1.2">${GAMES[2].title}</div></div>
+      <div style="color:var(--ink-2);font-size:14px;margin-top:10px">Next up: the underground ruins and a save system rewrite.</div>
     </article>
     <article class="wd devlog">
       <div class="label"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M5 4h11l3 3v13H5z"/><path d="M9 10h6M9 14h6"/></svg>Latest devlog</div>
       <div class="date"><b>12</b><span>Dec</span></div>
-      <h3>Neon Velocity 2.0 adds night tracks and 120 fps mode</h3>
+      <h3>${DEVLOG[0].title}</h3>
     </article>
     <article class="wd stack">
       <div class="label"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="m12 3 9 5-9 5-9-5z"/><path d="m3 13 9 5 9-5"/></svg>Toolkit</div>
       <div class="chips"><span>Unity 6</span><span>C#</span><span>URP</span><span>HDRP</span><span>Shader Graph</span><span>Blender</span></div>
     </article>
     <article class="wd s2x1 builds-w">
-      <div class="label"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><rect x="3" y="4" width="18" height="12" rx="2"/><path d="M8 20h8M12 16v4"/></svg>Builds you can download</div>
-      <div class="plist">${['windows','mac','linux','android','webgl'].map(p => `<div>${ICONS[p]}<b>${GAMES.filter(g => g.platforms.includes(p)).length}</b>${PLATFORM_NAME[p]}</div>`).join('')}</div>
+      <div class="label"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><rect x="3" y="4" width="18" height="12" rx="2"/><path d="M8 20h8M12 16v4"/></svg>Platforms I ship to</div>
+      <div class="plist">${['windows','mac','linux','android','webgl'].map(p => `<div>${ICONS[p]}${PLATFORM_NAME[p]}</div>`).join('')}</div>
     </article>
     <article class="wd contact" tabindex="0">
       <svg viewBox="0 0 24 24" fill="currentColor"><path d="M3 6.5A2.5 2.5 0 0 1 5.5 4h13A2.5 2.5 0 0 1 21 6.5v11a2.5 2.5 0 0 1-2.5 2.5h-13A2.5 2.5 0 0 1 3 17.5zm2.2.3 6.8 5.4 6.8-5.4z"/></svg>
@@ -226,11 +224,11 @@
         <div class="tag">${g.tagline}</div>
         <div class="meta">
           <span class="st" style="background:${st[g.status][0]};color:${st[g.status][1]}">${g.status}</span>
-          ${plats(g)}
-          <button class="get">Get</button>
+          <span style="font-size:13px;color:var(--ink-3);white-space:nowrap;overflow:hidden;text-overflow:ellipsis">${g.role}</span>
+          <button class="get">View</button>
         </div>
       </div>
-      <span class="ring">★ ${g.rating}</span>
+      <span class="ring">${g.year}</span>
     </article>`).join('');
 
   document.getElementById('sheet').innerHTML = `
@@ -241,14 +239,16 @@
       <div><h2>${f.title}</h2><p>${f.genre.join(', ')}</p></div>
     </div>
     <div class="tiles">
-      <div class="tile"><div class="k">Rating</div><div class="v">★ ${f.rating}</div></div>
-      <div class="tile"><div class="k">Downloads</div><div class="v">${fmt(f.downloads)}</div></div>
-      <div class="tile"><div class="k">Engine</div><div class="v" style="font-size:18px">${f.unity}<br><span style="color:var(--ink-3);font-weight:600;font-size:14px">${f.pipeline}</span></div></div>
-      <div class="tile"><div class="k">Size</div><div class="v">${f.size}</div></div>
+      <div class="tile"><div class="k">Role</div><div class="v" style="font-size:17px">${f.role}</div></div>
+      <div class="tile"><div class="k">Team</div><div class="v" style="font-size:17px">${f.team}</div></div>
+      <div class="tile"><div class="k">Duration</div><div class="v" style="font-size:17px">${f.duration}</div></div>
+      <div class="tile"><div class="k">Engine</div><div class="v" style="font-size:17px">${f.unity}<br><span style="color:var(--ink-3);font-weight:600;font-size:14px">${f.pipeline}</span></div></div>
     </div>
-    <h4>Download</h4>
+    <h4>What I built</h4>
+    <div class="list">${f.highlights.map(h => `<div class="li"><span style="color:var(--blue);font-weight:800">✓</span><div class="g">${h}</div></div>`).join('')}</div>
+    <h4>Play it</h4>
     <div class="list">${f.platforms.map(p => `
-      <div class="li"><span class="pi">${ICONS[p]}</span><div class="g"><div style="font-weight:650">${PLATFORM_NAME[p]}</div><div>v${f.version} · ${f.size}</div></div><button class="get">Get</button></div>`).join('')}
+      <div class="li"><span class="pi">${ICONS[p]}</span><div class="g"><div style="font-weight:650">${PLATFORM_NAME[p]}</div><div>v${f.version} · ${f.size}</div></div><button class="get">Download</button></div>`).join('')}
     </div>
     <h4>About this game</h4>
     <p class="p">${f.description}</p>`;

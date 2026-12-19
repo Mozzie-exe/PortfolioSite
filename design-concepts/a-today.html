@@ -118,6 +118,7 @@
   .dl .row .pi { width: 36px; height: 36px; border-radius: 9px; background: var(--fill); display: grid; place-items: center; color: var(--label); }
   .dl .row .pi svg { width: 20px; height: 20px; }
   .dl .row + .row::before { left: 66px; }
+  .sheet section .group .row + .row::before { left: 16px; }
   .dl .btn-get { margin-left: auto; }
 
   @media (max-width: 720px) {
@@ -176,7 +177,7 @@
   </div>
   <div class="grid" id="grid"></div>
 
-  <div class="group-title">Top downloads</div>
+  <div class="group-title">Devlog</div>
   <div class="group" id="list"></div>
 
   <div class="about">
@@ -213,13 +214,13 @@
     <div class="shade"></div>
     <div class="copy">
       <div>
-        <div class="kicker">Featured · ${f.status}</div>
+        <div class="kicker">Featured · ${f.role} · ${f.year}</div>
         <h3>${f.title}</h3>
         <p>${f.tagline}</p>
       </div>
       <div class="ctas">
         <button class="btn-ghost"><svg width="14" height="14" viewBox="0 0 24 24" fill="currentColor"><path d="M7 4v16l13-8z"/></svg>Trailer</button>
-        <button class="btn-get">Get</button>
+        <button class="btn-get">View project</button>
       </div>
     </div>`;
 
@@ -231,21 +232,20 @@
         <div class="meta">
           <div class="t">${g.title} <span class="status ${statusClass(g.status)}">${g.status}</span></div>
           <div class="s">${g.tagline}</div>
-          ${plats(g)}
+          <div class="s" style="color:var(--tertiary);font-size:13px">${g.role} · ${g.unity} ${g.pipeline}</div>
         </div>
-        <button class="btn-get">Get</button>
+        <button class="btn-get">View</button>
       </div>
     </article>`).join('');
 
-  document.getElementById('list').innerHTML = [...GAMES].sort((a, b) => b.downloads - a.downloads).map((g, i) => `
+  document.getElementById('list').innerHTML = DEVLOG.map(d => `
     <div class="row">
-      <div class="icon"><img src="${g.cover}" alt=""></div>
+      <div class="icon" style="background:var(--fill);display:grid;place-items:center;text-align:center;line-height:1.1"><div><div style="font-size:12px;font-weight:600;color:#E5484D">${d.m}</div><div style="font-size:22px;font-weight:700">${d.d}</div></div></div>
       <div class="meta" style="flex:1;min-width:0">
-        <div style="font-weight:600">${g.title}</div>
-        <div style="color:var(--secondary);font-size:14px">${g.genre.join(', ')}</div>
-        <div style="color:var(--tertiary);font-size:13px">${fmt(g.downloads)} downloads · ★ ${g.rating}</div>
+        <div style="font-weight:600">${d.title}</div>
+        <div style="color:var(--secondary);font-size:14px">${d.game}</div>
       </div>
-      <button class="btn-get">Get</button>
+      <button class="btn-get">Read</button>
     </div>`).join('');
 
   document.getElementById('sheet').innerHTML = `
@@ -256,25 +256,26 @@
       <div>
         <h2>${f.title}</h2>
         <div class="s">${f.genre.join(', ')}</div>
-        <button class="btn-get">Download</button>
+        <button class="btn-get">Play in browser</button>
       </div>
     </div>
     <div class="stats">
-      <div><div class="k">RATING</div><div class="v">${f.rating}</div><div class="u">★★★★★</div></div>
-      <div><div class="k">DOWNLOADS</div><div class="v">${fmt(f.downloads)}</div><div class="u">all builds</div></div>
-      <div><div class="k">ENGINE</div><div class="v">${f.unity}</div><div class="u">${f.pipeline}</div></div>
-      <div><div class="k">SIZE</div><div class="v">${f.size.split(' ')[0]}</div><div class="u">${f.size.split(' ')[1]}</div></div>
+      <div><div class="k">ROLE</div><div class="v" style="font-size:16px">${f.role}</div></div>
+      <div><div class="k">TEAM</div><div class="v" style="font-size:16px">${f.team}</div></div>
+      <div><div class="k">DURATION</div><div class="v" style="font-size:16px">${f.duration}</div></div>
+      <div><div class="k">ENGINE</div><div class="v" style="font-size:16px">${f.unity}</div><div class="u">${f.pipeline}</div></div>
     </div>
     <div class="shots">${GAMES.map(g => `<div><img src="${g.cover}" alt=""></div>`).join('')}</div>
-    <section><h2>About this game</h2><p>${f.description} Explore six biomes, master 40+ abilities and face the Rift Wardens in hand-crafted boss fights.</p></section>
-    <section class="dl"><h2 style="margin-bottom:10px">Downloads</h2>
+    <section><h2>About this game</h2><p>${f.description}</p></section>
+    <section><h2>What I built</h2><div class="group" style="margin-top:10px">${f.highlights.map(h => `<div class="row"><span style="color:var(--accent);font-weight:700">✓</span><div>${h}</div></div>`).join('')}</div></section>
+    <section class="dl"><h2 style="margin-bottom:10px">Play it</h2>
       <div class="group">${f.platforms.map(p => `
         <div class="row"><span class="pi">${ICONS[p]}</span>
           <div><div style="font-weight:600">${PLATFORM_NAME[p]}</div><div style="color:var(--secondary);font-size:14px">Version ${f.version} · ${f.size}</div></div>
-          <button class="btn-get">Get</button></div>`).join('')}
+          <button class="btn-get">Download</button></div>`).join('')}
       </div>
     </section>
-    <section><h2>What’s new</h2><p style="color:var(--secondary);font-size:14px;margin-top:2px">Version ${f.version}</p><p>New boss arena, faster loading and controller remapping.</p></section>`;
+    <section style="display:flex;gap:10px"><button class="btn-get" style="padding:10px 18px">Source on GitHub</button><button class="btn-get" style="padding:10px 18px">Read the devlog</button></section>`;
 
   if (location.hash === '#detail') document.body.classList.add('detail');
 </script>

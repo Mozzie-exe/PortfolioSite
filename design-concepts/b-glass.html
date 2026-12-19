@@ -202,16 +202,12 @@
 
   document.getElementById('hero').innerHTML = `
     <img src="${f.cover}" alt="">
-    <div class="stat-orbs">
-      <div class="orb glass"><div class="v">★ ${f.rating}</div><div class="k">rating</div></div>
-      <div class="orb glass"><div class="v">${fmt(f.downloads)}</div><div class="k">downloads</div></div>
-    </div>
     <div class="panel glass">
-      <span class="tag"><b></b>${f.status} · ${f.unity} ${f.pipeline}</span>
+      <span class="tag"><b></b>${f.role} · ${f.unity} ${f.pipeline} · ${f.year}</span>
       <h2>${f.title}</h2>
       <p>${f.tagline} <span class="long">${f.description}</span></p>
       <div class="row-btns">
-        <button class="pill dark"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M12 4v11m0 0-4.5-4.5M12 15l4.5-4.5M5 20h14"/></svg>Download for Windows</button>
+        <button class="pill dark"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M5 12h14m-5-5 5 5-5 5"/></svg>View project</button>
         <button class="pill light"><svg viewBox="0 0 24 24" fill="currentColor"><path d="M7 4v16l13-8z"/></svg>Trailer</button>
       </div>
     </div>`;
@@ -224,7 +220,7 @@
       <div class="cap glass">
         <div class="t">${g.title}</div>
         <div class="s">${g.tagline}</div>
-        <div class="foot">${plats(g)}<span class="dl">${fmt(g.downloads)} downloads</span></div>
+        <div class="foot">${plats(g)}<span class="dl">${g.role}</span></div>
       </div>
     </article>`).join('');
 
@@ -233,25 +229,27 @@
       <div class="dv-top">
         <button class="round glass" aria-label="Back"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="m15 5-7 7 7 7"/></svg></button>
         <div style="display:flex;gap:10px">
-          <button class="round glass" aria-label="Like"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M12 20s-7-4.4-7-10a4 4 0 0 1 7-2.6A4 4 0 0 1 19 10c0 5.6-7 10-7 10z"/></svg></button>
+          <button class="round glass" aria-label="Source code"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="m8 7-5 5 5 5M16 7l5 5-5 5"/></svg></button>
           <button class="round glass" aria-label="Share"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M12 3v12M7 8l5-5 5 5M5 13v7h14v-7"/></svg></button>
         </div>
       </div>
     </div>
     <div class="dv-body">
       <h2>${f.title}</h2>
-      <div class="sub">${f.genre.join(', ')} · ★ ${f.rating} · ${fmt(f.downloads)} downloads</div>
+      <div class="sub">${f.genre.join(', ')} · ${f.role} · ${f.year}</div>
       <div class="seg glass"><button>Overview</button><button class="on">Builds</button><button>Devlog</button></div>
       ${f.platforms.map(p => `
         <div class="build glass"><span class="pi">${ICONS[p]}</span>
           <div class="grow"><div style="font-weight:650">${PLATFORM_NAME[p]}</div><div>v${f.version} · ${f.size}</div></div>
-          <button class="pill dark" style="padding:10px 16px">Get</button></div>`).join('')}
+          <button class="pill dark" style="padding:10px 16px">Download</button></div>`).join('')}
       <div class="specs">
         <div class="glass"><div class="k">Engine</div><div class="v">${f.unity}</div></div>
         <div class="glass"><div class="k">Render pipeline</div><div class="v">${f.pipeline}</div></div>
-        <div class="glass"><div class="k">Minimum GPU</div><div class="v">GTX 1060</div></div>
-        <div class="glass"><div class="k">Released</div><div class="v">Aug 2026</div></div>
+        <div class="glass"><div class="k">Team</div><div class="v">${f.team}</div></div>
+        <div class="glass"><div class="k">Duration</div><div class="v">${f.duration}</div></div>
       </div>
+      <h3 style="font-size:20px;font-weight:750;margin:22px 2px 10px">What I built</h3>
+      ${f.highlights.map(h => `<div class="build glass" style="padding:12px 16px"><span style="color:var(--accent);font-weight:800">✓</span><div class="grow">${h}</div></div>`).join('')}
     </div>`;
 
   if (location.hash === '#detail') document.body.classList.add('detail');

@@ -101,7 +101,9 @@ const GAMES = [
     tagline: 'Close the rifts tearing your sky-island apart.',
     description: 'A third-person action RPG with floating islands, rift portals and a combo-driven combat system.',
     genre: ['Action RPG', 'Open World'], status: 'Released', unity: 'Unity 6', pipeline: 'HDRP',
-    platforms: ['windows', 'mac', 'linux'], downloads: 12480, likes: 932, rating: 4.8, size: '2.1 GB', version: '1.3.0',
+    platforms: ['windows', 'mac', 'linux'], size: '2.1 GB', version: '1.3.0', year: '2026',
+    role: 'Design & code', team: 'Solo', duration: '14 months',
+    highlights: ['Combo system with animation-cancel windows', 'Custom HDRP rift shader with screen-space distortion', 'Async island streaming, no loading screens'],
     tint: ['#8b4fb8', '#f3a6a0']
   },
   {
@@ -109,7 +111,9 @@ const GAMES = [
     tagline: 'Arcade racing at 300 km/h through a synthwave city.',
     description: 'Drift, boost and outrun rivals on procedurally lit tracks. Built for 120 fps on phones.',
     genre: ['Racing', 'Arcade'], status: 'Released', unity: 'Unity 6', pipeline: 'URP',
-    platforms: ['android', 'webgl', 'windows'], downloads: 8350, likes: 611, rating: 4.6, size: '480 MB', version: '2.0.0',
+    platforms: ['android', 'webgl', 'windows'], size: '480 MB', version: '2.0.0', year: '2025',
+    role: 'Gameplay & tech art', team: 'Team of 3', duration: '8 months',
+    highlights: ['Arcade drift physics tuned for touch', 'GPU-instanced city lights', 'Steady 120 fps on mid-range phones'],
     tint: ['#ff4fa3', '#4fe3ff']
   },
   {
@@ -117,7 +121,9 @@ const GAMES = [
     tagline: 'A cozy kingdom-builder with a dark secret underneath.',
     description: 'Grow a village, befriend its people and explore the ruins below the castle.',
     genre: ['Adventure', 'Simulation'], status: 'Playable Demo', unity: '2022.3 LTS', pipeline: 'URP',
-    platforms: ['windows', 'mac'], downloads: 3120, likes: 284, rating: 4.7, size: '920 MB', version: '0.8.2',
+    platforms: ['windows', 'mac'], size: '920 MB', version: '0.8.2', year: '2026',
+    role: 'Lead programmer', team: 'Team of 4', duration: 'In progress',
+    highlights: ['Data-driven villager schedules', 'Grid building with undo', 'Save system with versioned data'],
     tint: ['#5fae6e', '#ffc78a']
   },
   {
@@ -125,7 +131,9 @@ const GAMES = [
     tagline: 'Bend gravity to solve puzzles across a dying star system.',
     description: 'A physics puzzle game about orbits, light and the last signal from home.',
     genre: ['Puzzle', 'Exploration'], status: 'Early Access', unity: 'Unity 6', pipeline: 'URP',
-    platforms: ['windows', 'mac'], downloads: 1960, likes: 198, rating: 4.5, size: '650 MB', version: '1.1.0',
+    platforms: ['windows', 'mac'], size: '650 MB', version: '1.1.0', year: '2025',
+    role: 'Design & code', team: 'Solo', duration: '6 months',
+    highlights: ['Custom orbital physics solver', 'Level editor built as a Unity tool', 'Light-based puzzle logic'],
     tint: ['#4338ca', '#7dd3fc']
   }
 ];
@@ -139,5 +147,11 @@ const ICONS = {
   android: '<svg viewBox="0 0 24 24" fill="currentColor"><path d="M6 10h12v7a1 1 0 0 1-1 1h-1v2.5a1.5 1.5 0 0 1-3 0V18h-2v2.5a1.5 1.5 0 0 1-3 0V18H7a1 1 0 0 1-1-1zM3.5 10A1.5 1.5 0 0 1 5 11.5v4a1.5 1.5 0 0 1-3 0v-4A1.5 1.5 0 0 1 3.5 10zm17 0a1.5 1.5 0 0 1 1.5 1.5v4a1.5 1.5 0 0 1-3 0v-4a1.5 1.5 0 0 1 1.5-1.5zM6.1 9a6 6 0 0 1 3-4.5L8.2 3a.4.4 0 0 1 .7-.4l.9 1.5a6 6 0 0 1 4.4 0l.9-1.5a.4.4 0 0 1 .7.4l-.9 1.5A6 6 0 0 1 17.9 9zM9.5 6.5a.75.75 0 1 0 0 1.5.75.75 0 0 0 0-1.5zm5 0a.75.75 0 1 0 0 1.5.75.75 0 0 0 0-1.5z"/></svg>'
 };
 const PLATFORM_NAME = { windows: 'Windows', mac: 'macOS', linux: 'Linux', webgl: 'Browser', android: 'Android' };
+
+const DEVLOG = [
+  { d: '12', m: 'Dec', title: 'Neon Velocity 2.0: night tracks and a 120 fps mode', game: 'Neon Velocity' },
+  { d: '28', m: 'Nov', title: 'How the rift shader works in HDRP', game: 'Aether Rift' },
+  { d: '09', m: 'Nov', title: 'Villager schedules as ScriptableObjects', game: 'Eldoria' }
+];
 
 const fmt = n => n >= 1000 ? (n / 1000).toFixed(1).replace('.0', '') + 'K' : String(n);
