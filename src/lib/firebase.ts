@@ -8,9 +8,6 @@ import {
   setDoc,
   deleteDoc,
   onSnapshot,
-  updateDoc,
-  arrayUnion,
-  increment
 } from 'firebase/firestore';
 import {
   getAuth,
@@ -19,7 +16,7 @@ import {
   onAuthStateChanged,
   User
 } from 'firebase/auth';
-import { GameProject, ReviewItem } from '../types';
+import { GameProject } from '../types';
 import firebaseConfig from '../../firebase-applet-config.json';
 
 // Initialize Firebase App
@@ -107,39 +104,4 @@ export async function saveGameToFirestore(game: GameProject): Promise<void> {
 export async function deleteGameFromFirestore(gameId: string): Promise<void> {
   const docRef = doc(db, GAMES_COLLECTION, gameId);
   await deleteDoc(docRef);
-}
-
-/**
- * Add review to game in Firestore
- */
-export async function addReviewToFirestore(gameId: string, review: ReviewItem): Promise<void> {
-  const docRef = doc(db, GAMES_COLLECTION, gameId);
-  const cleanReview = JSON.parse(JSON.stringify(review));
-  await updateDoc(docRef, {
-    reviews: arrayUnion(cleanReview)
-  });
-}
-
-/**
- * Increment likes count for a game
- */
-export async function incrementLikesInFirestore(gameId: string): Promise<void> {
-  const docRef = doc(db, GAMES_COLLECTION, gameId);
-  await updateDoc(docRef, {
-    likesCount: increment(1)
-  });
-}
-
-/**
- * Increment downloads count for a game and, optionally, one build.
- * Per-build counts live in a separate `buildDownloads` map so visitors never
- * need write access to the `builds` array (which holds the download links).
- */
-export async function incrementDownloadsInFirestore(gameId: string, buildId?: string): Promise<void> {
-  const docRef = doc(db, GAMES_COLLECTION, gameId);
-  const update: Record<string, any> = { downloadsCount: increment(1) };
-  if (buildId) {
-    update[`buildDownloads.${buildId}`] = increment(1);
-  }
-  await updateDoc(docRef, update);
 }

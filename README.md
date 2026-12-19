@@ -30,4 +30,4 @@ Admin sign-in now uses Firebase Authentication. No password lives in the code an
 4. Optional, only if you deploy the Express API (Vercel): set the `ADMIN_PASSWORD`
    environment variable. Uploads through `/api/upload` need it. See `.env.example`.
 
-Visitors can read games, like them and count downloads. Everything else needs the admin account.
+Visitors can only read. Every write needs the admin account.

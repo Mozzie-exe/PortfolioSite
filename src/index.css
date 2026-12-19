@@ -1,28 +1,117 @@
 @import "tailwindcss";
 
+/* Design tokens: light "liquid glass" look on an iOS-style widget layout. */
+@theme {
+  --font-sans: Inter, -apple-system, BlinkMacSystemFont, 'Segoe UI', system-ui, sans-serif;
+  --color-ink: #111114;      /* primary text */
+  --color-ink-2: #55555e;    /* secondary text (AA on white and on glass) */
+  --color-ink-3: #85858f;    /* tertiary labels */
+  --color-canvas: #f4f5f8;   /* page background */
+  --color-accent: #6d4aff;   /* single accent: links, focus, contact widget */
+  --color-accent-ink: #5534e6;
+}
+
 @layer base {
+  html { background: var(--color-canvas); }
   body {
-    background-color: #020204;
-    color: #f1f5f9;
-    font-family: system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Oxygen, Ubuntu, Cantarell, sans-serif;
+    color: var(--color-ink);
+    font-family: var(--font-sans);
+    font-size: 17px;
+    line-height: 1.5;
+    letter-spacing: -0.011em;
+    -webkit-font-smoothing: antialiased;
+    min-height: 100vh;
+    overflow-x: hidden;
   }
+  ::selection { background: color-mix(in srgb, var(--color-accent) 25%, transparent); }
+  :focus-visible {
+    outline: 3px solid color-mix(in srgb, var(--color-accent) 60%, transparent);
+    outline-offset: 3px;
+    border-radius: 12px;
+  }
+  button { cursor: pointer; }
 }
 
-/* Custom glow and grid utilities for Immersive UI */
-.bg-grid-pattern {
-  background-image: radial-gradient(rgba(255, 255, 255, 0.05) 1px, transparent 1px);
-  background-size: 24px 24px;
+/* Soft color fields behind the glass. Fixed so the glass has something to blur. */
+.ambient { position: fixed; inset: 0; z-index: -1; overflow: hidden; pointer-events: none; }
+.ambient i { position: absolute; border-radius: 9999px; filter: blur(90px); opacity: .5; }
+.ambient i:nth-child(1) { width: 620px; height: 620px; left: -180px; top: -220px; background: #b79bff; }
+.ambient i:nth-child(2) { width: 520px; height: 520px; right: -160px; top: 140px; background: #ffb3c1; }
+.ambient i:nth-child(3) { width: 640px; height: 640px; left: 30%; top: 70vh; background: #9fd8ff; opacity: .38; }
+
+/* The one material. Opaque enough that dark text stays readable on any cover. */
+.glass {
+  background: rgba(255, 255, 255, .62);
+  -webkit-backdrop-filter: blur(24px) saturate(170%);
+  backdrop-filter: blur(24px) saturate(170%);
+  border: 1px solid rgba(255, 255, 255, .75);
+  box-shadow: 0 8px 32px rgba(20, 20, 40, .10), inset 0 1px 0 rgba(255, 255, 255, .9);
+}
+.glass-strong { background: rgba(255, 255, 255, .82); }
+
+/* Buttons */
+.pill {
+  display: inline-flex; align-items: center; justify-content: center; gap: 8px;
+  padding: 11px 20px; border-radius: 9999px; font-weight: 600; font-size: 15px; line-height: 1.2;
+  transition: transform .15s ease, background-color .15s ease;
+}
+.pill:active { transform: scale(.97); }
+.pill-dark { background: var(--color-ink); color: #fff; }
+.pill-dark:hover { background: #2a2a31; }
+.pill-light { background: rgba(255, 255, 255, .92); color: var(--color-ink); box-shadow: 0 1px 3px rgba(0,0,0,.08); }
+.pill-light:hover { background: #fff; }
+.pill-soft { background: rgba(17, 17, 20, .06); color: var(--color-ink); }
+.pill-soft:hover { background: rgba(17, 17, 20, .1); }
+.pill-sm { padding: 7px 16px; font-size: 14px; }
+.round {
+  width: 44px; height: 44px; border-radius: 9999px; display: grid; place-items: center; color: var(--color-ink);
 }
 
-.bg-radial-glow {
-  background: radial-gradient(circle at 50% 0%, rgba(168, 85, 247, 0.16) 0%, rgba(2, 2, 4, 0) 70%);
+/* Bento: widgets snap to a home-screen grid */
+.bento { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); grid-auto-rows: 176px; gap: 18px; grid-auto-flow: dense; }
+.widget { position: relative; overflow: hidden; border-radius: 28px; padding: 18px; }
+.w-2x1 { grid-column: span 2; }
+.w-2x2 { grid-column: span 2; grid-row: span 2; }
+.widget-label { display: flex; align-items: center; gap: 6px; font-size: 13px; font-weight: 600; color: var(--color-ink-3); }
+.widget-label svg { width: 14px; height: 14px; }
+
+@media (max-width: 900px) {
+  .bento { grid-template-columns: repeat(2, minmax(0, 1fr)); grid-auto-rows: 168px; gap: 14px; }
+}
+@media (max-width: 560px) {
+  body { font-size: 16px; }
+  /* Rows size to content on phones: small widgets stay at least square,
+     wide ones shrink to what they hold, so nothing clips or sits half empty. */
+  .bento { grid-auto-rows: auto; }
+  .widget { border-radius: 24px; padding: 16px; min-height: calc((100vw - 32px - 14px) / 2); }
+  .w-2x1 { min-height: 0; }
+  .w-2x2 { min-height: calc(100vw - 32px); }
 }
 
-@keyframes fadeIn {
-  from { opacity: 0; transform: translateY(6px); }
-  to { opacity: 1; transform: translateY(0); }
-}
+/* Status tints */
+.status { display: inline-flex; align-items: center; white-space: nowrap; font-size: 12px; font-weight: 650; padding: 3px 9px; border-radius: 8px; }
+.status-released { background: #e3f7ec; color: #1c7a47; }
+.status-demo { background: #fff2db; color: #8a5300; }
+.status-early { background: #e9edff; color: #3b3fc9; }
+.status-dev { background: #f1ecff; color: #5b3fd6; }
+.status-proto { background: #eef0f3; color: #4b4f58; }
 
-.animate-fadeIn {
-  animation: fadeIn 0.3s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+/* Hide scrollbars on horizontal galleries but keep them scrollable */
+.no-scrollbar { scrollbar-width: none; }
+.no-scrollbar::-webkit-scrollbar { display: none; }
+
+@keyframes sheetIn { from { opacity: 0; transform: translateY(16px) scale(.985); } to { opacity: 1; transform: none; } }
+@keyframes fadeIn { from { opacity: 0; } to { opacity: 1; } }
+/* Dialog backdrop: dims and blurs the page. A sibling of the sheet, never its
+   parent, so the sheet's own backdrop-filter still sees the page behind it. */
+.scrim {
+  position: absolute; inset: 0; background: rgba(20, 20, 35, .28);
+  -webkit-backdrop-filter: blur(6px); backdrop-filter: blur(6px);
+  animation: fadeIn .2s ease both;
+}
+.animate-sheet { animation: sheetIn .32s cubic-bezier(.2, .8, .2, 1) both; }
+.animate-fadeIn { animation: fadeIn .2s ease both; }
+
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after { animation: none !important; transition: none !important; }
 }

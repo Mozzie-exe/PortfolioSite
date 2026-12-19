@@ -43,32 +43,20 @@ export class ErrorBoundary extends React.Component<Props, State> {
   public render() {
     if (this.state.hasError) {
       return (
-        <div className="min-h-screen bg-[#020204] text-white flex items-center justify-center p-6">
-          <div className="max-w-md w-full bg-white/[0.03] border border-cyan-500/30 rounded-2xl p-8 text-center space-y-6 shadow-2xl backdrop-blur-xl">
-            <div className="w-16 h-16 mx-auto rounded-2xl bg-cyan-500/10 border border-cyan-500/30 flex items-center justify-center text-cyan-400">
-              <AlertTriangle className="w-8 h-8" />
+        <div className="min-h-screen flex items-center justify-center p-6">
+          <div className="glass glass-strong max-w-md w-full rounded-[28px] p-8 text-center">
+            <div className="mx-auto mb-4 grid h-14 w-14 place-items-center rounded-2xl bg-[#fff2db] text-[#8a5300]">
+              <AlertTriangle className="w-7 h-7" />
             </div>
-            
-            <div className="space-y-2">
-              <h2 className="text-lg font-mono font-bold uppercase tracking-wider text-cyan-400">
-                Application Recovered
-              </h2>
-              <p className="text-xs text-slate-400 font-sans leading-relaxed">
-                An unexpected issue occurred while rendering or processing data. Don't worry, your portfolio app is protected.
-              </p>
-              {this.state.error?.message && (
-                <div className="p-3 rounded-xl bg-black/60 border border-white/10 text-left font-mono text-[11px] text-rose-300 overflow-x-auto max-h-32">
-                  {this.state.error.message}
-                </div>
-              )}
-            </div>
-
-            <button
-              onClick={this.handleReload}
-              className="w-full py-3 px-4 bg-gradient-to-r from-cyan-500 to-blue-600 hover:from-cyan-400 hover:to-blue-500 text-black font-mono font-bold text-xs uppercase tracking-wider rounded-xl transition-all shadow-lg flex items-center justify-center gap-2 cursor-pointer"
-            >
-              <RefreshCw className="w-4 h-4" />
-              <span>Reload Portfolio</span>
+            <h2 className="text-[22px] font-bold tracking-tight">This page hit an error</h2>
+            <p className="mt-2 text-[15px] text-ink-2">Reload to try again. Your games are safe.</p>
+            {this.state.error?.message && (
+              <pre className="mt-4 max-h-32 overflow-auto rounded-2xl bg-black/5 p-3 text-left text-[12px] text-[#a12a2a] whitespace-pre-wrap">
+                {this.state.error.message}
+              </pre>
+            )}
+            <button onClick={this.handleReload} className="pill pill-dark mt-6 w-full">
+              <RefreshCw className="w-4 h-4" /> Reload
             </button>
           </div>
         </div>

@@ -98,8 +98,7 @@ export const AdminCMSModal: React.FC<AdminCMSModalProps> = ({
       graphics: 'GTX 1060 or equivalent',
       storage: '1 GB space'
     },
-    devlogs: []
-  });
+      });
 
   // Build entry inline form state
   const [newBuildPlatform, setNewBuildPlatform] = useState<PlatformType>('windows');
@@ -140,10 +139,6 @@ export const AdminCMSModal: React.FC<AdminCMSModalProps> = ({
       ],
       builds: [],
       technicalHighlights: ['Unity 6 URP Pipeline', 'C# Burst Compiler Jobs'],
-      devlogs: [],
-      downloadsCount: 0,
-      likesCount: 0,
-      reviews: []
     });
   };
 
@@ -398,7 +393,11 @@ export const AdminCMSModal: React.FC<AdminCMSModalProps> = ({
 
     try {
       setSaving(true);
-      await onSaveGame(formData as GameProject, isCreatingNew);
+      const cleaned = {
+        ...formData,
+        technicalHighlights: (formData.technicalHighlights || []).map((l) => l.trim()).filter(Boolean)
+      };
+      await onSaveGame(cleaned as GameProject, isCreatingNew);
       setSaving(false);
       onClose();
     } catch (err: any) {
@@ -421,33 +420,34 @@ export const AdminCMSModal: React.FC<AdminCMSModalProps> = ({
   };
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-[#020204]/95 backdrop-blur-xl animate-fadeIn">
-      <div className="relative w-full max-w-5xl h-[90vh] bg-[#020204] border border-white/10 rounded-2xl shadow-2xl flex flex-col overflow-hidden">
+    <div className="fixed inset-0 z-50 flex items-center justify-center p-4">
+      <div className="scrim" aria-hidden="true" />
+      <div className="glass glass-strong relative w-full max-w-5xl h-[90vh] rounded-[28px] flex flex-col overflow-hidden">
         
         {/* Modal Header */}
-        <div className="p-3.5 sm:p-5 bg-white/[0.02] border-b border-white/10 flex items-center justify-between gap-2 shrink-0">
+        <div className="p-3.5 sm:p-5 bg-white/55 border-b border-black/10 flex items-center justify-between gap-2 shrink-0">
           <div className="flex items-center gap-2 sm:gap-3 min-w-0">
-            <div className="p-2 rounded-xl bg-purple-500/10 border border-purple-500/30 text-purple-400 shrink-0">
+            <div className="p-2 rounded-xl bg-accent/10 border border-accent/30 text-accent shrink-0">
               <Sparkles className="w-4 h-4 sm:w-5 sm:h-5" />
             </div>
             <div className="min-w-0">
-              <h2 className="text-xs sm:text-sm font-mono uppercase tracking-widest font-extrabold text-white truncate">Studio Admin CMS</h2>
-              <p className="text-[10px] sm:text-xs text-slate-400 font-light truncate hidden xs:block">Add, update, or upload new game builds & media showcase</p>
+              <h2 className="text-xs sm:text-sm font-extrabold text-ink truncate">Manage games</h2>
+              <p className="text-[10px] sm:text-xs text-ink-2 font-light truncate hidden xs:block">Add games, builds and media</p>
             </div>
           </div>
           <div className="flex items-center gap-1.5 sm:gap-2 shrink-0">
             <button
               type="button"
               onClick={() => setShowPasswordChangeModal(true)}
-              className="px-2.5 py-1.5 rounded-xl bg-white/[0.04] hover:bg-white/[0.08] text-purple-300 border border-purple-500/30 transition-all text-[11px] sm:text-xs font-mono flex items-center gap-1 sm:gap-1.5 cursor-pointer"
+              className="px-2.5 py-1.5 rounded-xl bg-white/70 hover:bg-white text-accent-ink border border-accent/30 transition-all text-[11px] sm:text-xs flex items-center gap-1 sm:gap-1.5 cursor-pointer"
               title="Change Admin Password"
             >
-              <KeyRound className="w-3.5 h-3.5 text-purple-400" />
-              <span className="hidden xs:inline">Passcode</span>
+              <KeyRound className="w-3.5 h-3.5 text-accent" />
+              <span className="hidden xs:inline">Password</span>
             </button>
             <button
               onClick={onClose}
-              className="p-1.5 sm:p-2 rounded-xl hover:bg-white/10 text-slate-400 hover:text-white transition-colors cursor-pointer"
+              className="p-1.5 sm:p-2 rounded-xl hover:bg-black/5 text-ink-2 hover:text-ink transition-colors cursor-pointer"
             >
               <X className="w-4 h-4 sm:w-5 sm:h-5" />
             </button>
@@ -456,48 +456,48 @@ export const AdminCMSModal: React.FC<AdminCMSModalProps> = ({
 
         {/* Admin Password Change Dialog Overlay */}
         {showPasswordChangeModal && (
-          <div className="absolute inset-0 z-50 bg-black/85 backdrop-blur-md flex items-center justify-center p-4">
-            <div className="w-full max-w-md bg-[#020204] border border-purple-500/40 rounded-2xl p-6 shadow-2xl relative space-y-4">
-              <div className="flex items-center justify-between border-b border-white/10 pb-3">
-                <div className="flex items-center gap-2 font-mono text-sm font-bold text-white">
-                  <KeyRound className="w-4 h-4 text-purple-400" />
-                  <span>Update Admin Passcode</span>
+          <div className="absolute inset-0 z-50 bg-[rgba(20,20,35,.35)] flex items-center justify-center p-4">
+            <div className="w-full max-w-md bg-white/80 border border-accent/40 rounded-2xl p-6 shadow-2xl relative space-y-4">
+              <div className="flex items-center justify-between border-b border-black/10 pb-3">
+                <div className="flex items-center gap-2 text-sm font-bold text-ink">
+                  <KeyRound className="w-4 h-4 text-accent" />
+                  <span>Change password</span>
                 </div>
                 <button 
                   onClick={() => setShowPasswordChangeModal(false)}
-                  className="text-slate-400 hover:text-white cursor-pointer"
+                  className="text-ink-2 hover:text-ink cursor-pointer"
                 >
                   <X className="w-4 h-4" />
                 </button>
               </div>
 
               <form onSubmit={handleChangeAdminPassword} className="space-y-4">
-                <p className="text-xs text-slate-300 leading-relaxed">
-                  Set a new custom password for Kerem Guvenli admin access. Future logins to the CMS will require this passcode.
+                <p className="text-xs text-ink-2 leading-relaxed">
+                  Changes the password of your Firebase admin account.
                 </p>
 
                 {passwordChangeSuccessMsg && (
-                  <div className="p-3 rounded-xl bg-emerald-500/10 border border-emerald-500/30 text-emerald-300 text-xs font-mono">
+                  <div className="p-3 rounded-xl bg-emerald-500/10 border border-emerald-500/30 text-[#1c7a47] text-xs">
                     {passwordChangeSuccessMsg}
                   </div>
                 )}
 
                 {passwordChangeErrorMsg && (
-                  <div className="p-3 rounded-xl bg-rose-500/10 border border-rose-500/30 text-rose-300 text-xs font-mono">
+                  <div className="p-3 rounded-xl bg-rose-500/10 border border-rose-500/30 text-[#a12a2a] text-xs">
                     {passwordChangeErrorMsg}
                   </div>
                 )}
 
                 <div>
-                  <label className="block text-xs font-mono uppercase tracking-wider text-slate-300 mb-1 font-semibold">
-                    New Admin Passcode
+                  <label className="block text-xs text-ink-2 mb-1 font-semibold">
+                    New password
                   </label>
                   <input
                     type="password"
                     value={newPasswordInput}
                     onChange={(e) => setNewPasswordInput(e.target.value)}
-                    placeholder="Enter new secret password..."
-                    className="w-full px-3.5 py-2.5 rounded-xl bg-white/[0.04] border border-white/10 text-white text-sm focus:border-purple-500 focus:outline-none"
+                    placeholder="At least 10 characters"
+                    className="w-full px-3.5 py-2.5 rounded-xl bg-white/70 border border-black/10 text-ink text-sm focus:border-accent focus:outline-none"
                     required
                   />
                 </div>
@@ -506,16 +506,16 @@ export const AdminCMSModal: React.FC<AdminCMSModalProps> = ({
                   <button
                     type="button"
                     onClick={() => setShowPasswordChangeModal(false)}
-                    className="px-3.5 py-2 rounded-xl bg-white/[0.04] hover:bg-white/[0.08] text-slate-400 text-xs font-semibold cursor-pointer"
+                    className="px-3.5 py-2 rounded-xl bg-white/70 hover:bg-white text-ink-2 text-xs font-semibold cursor-pointer"
                   >
                     Cancel
                   </button>
                   <button
                     type="submit"
                     disabled={changingPassword || !newPasswordInput.trim()}
-                    className="px-4 py-2 rounded-xl bg-purple-500 hover:bg-purple-400 text-slate-950 text-xs font-mono font-bold uppercase tracking-wider cursor-pointer"
+                    className="px-4 py-2 rounded-xl bg-ink hover:bg-[#2a2a31] text-ink text-xs font-bold cursor-pointer"
                   >
-                    {changingPassword ? 'Updating...' : 'Save New Passcode'}
+                    {changingPassword ? 'Updating...' : 'Save password'}
                   </button>
                 </div>
               </form>
@@ -527,21 +527,21 @@ export const AdminCMSModal: React.FC<AdminCMSModalProps> = ({
         <div className="flex-1 flex flex-col md:flex-row overflow-hidden">
           
           {/* Left Sidebar: Game Projects Selector */}
-          <div className="w-full md:w-64 max-h-48 md:max-h-none bg-black/60 border-b md:border-b-0 md:border-r border-white/10 p-3 sm:p-4 flex flex-col shrink-0 overflow-y-auto">
+          <div className="w-full md:w-64 max-h-48 md:max-h-none bg-white/40 border-b md:border-b-0 md:border-r border-black/10 p-3 sm:p-4 flex flex-col shrink-0 overflow-y-auto">
             <button
               onClick={handleStartCreateNew}
-              className={`w-full py-2.5 px-3 rounded-xl border text-xs font-mono uppercase tracking-wider transition-all flex items-center justify-center gap-2 mb-3 cursor-pointer shrink-0 ${
+              className={`w-full py-2.5 px-3 rounded-xl border text-xs transition-all flex items-center justify-center gap-2 mb-3 cursor-pointer shrink-0 ${
                 isCreatingNew
-                  ? 'bg-purple-500 text-slate-950 border-purple-400 shadow-[0_0_15px_rgba(168,85,247,0.4)] font-bold'
-                  : 'bg-white/[0.03] hover:bg-white/[0.08] text-purple-400 border-white/10'
+                  ? 'bg-ink text-ink border-accent  font-bold'
+                  : 'bg-white/80 hover:bg-white text-accent border-black/10'
               }`}
             >
               <Plus className="w-4 h-4" />
-              <span>Upload New Game</span>
+              <span>Add game</span>
             </button>
 
-            <span className="text-[10px] font-mono font-bold uppercase tracking-widest text-slate-400 mb-2 block shrink-0">
-              Existing Projects ({games.length})
+            <span className="text-[10px] font-bold text-ink-2 mb-2 block shrink-0">
+              Games ({games.length})
             </span>
 
             <div className="space-y-1.5 flex-1 overflow-y-auto">
@@ -551,13 +551,13 @@ export const AdminCMSModal: React.FC<AdminCMSModalProps> = ({
                   onClick={() => handleSelectGameToEdit(g)}
                   className={`p-2.5 rounded-xl border text-xs transition-all cursor-pointer flex items-center justify-between group ${
                     editingGameId === g.id && !isCreatingNew
-                      ? 'bg-white/[0.06] text-white border-purple-500/50 shadow-sm'
-                      : 'bg-white/[0.01] hover:bg-white/[0.04] text-slate-300 border-white/5'
+                      ? 'bg-white text-ink border-accent/50 shadow-sm'
+                      : 'bg-white/40 hover:bg-white/70 text-ink-2 border-black/5'
                   }`}
                 >
                   <div className="truncate mr-2">
-                    <span className="font-mono font-bold block truncate uppercase text-[11px] sm:text-xs">{g.title}</span>
-                    <span className="text-[9px] sm:text-[10px] text-slate-400 block font-mono">{g.unityVersion}</span>
+                    <span className="font-bold block truncate text-[11px] sm:text-xs">{g.title}</span>
+                    <span className="text-[9px] sm:text-[10px] text-ink-2 block">{g.unityVersion}</span>
                   </div>
 
                   <button
@@ -565,7 +565,7 @@ export const AdminCMSModal: React.FC<AdminCMSModalProps> = ({
                       e.stopPropagation();
                       handleDelete(g.id);
                     }}
-                    className="p-1 rounded text-slate-500 hover:text-rose-400 opacity-80 sm:opacity-0 group-hover:opacity-100 transition-opacity cursor-pointer shrink-0"
+                    className="p-1 rounded text-ink-3 hover:text-rose-400 opacity-80 sm:opacity-0 group-hover:opacity-100 transition-opacity cursor-pointer shrink-0"
                     title="Delete Project"
                   >
                     <Trash2 className="w-3.5 h-3.5" />
@@ -576,27 +576,27 @@ export const AdminCMSModal: React.FC<AdminCMSModalProps> = ({
           </div>
 
           {/* Right Form Area */}
-          <div className="flex-1 p-3.5 sm:p-6 overflow-y-auto bg-[#020204]">
+          <div className="flex-1 p-3.5 sm:p-6 overflow-y-auto">
             {editingGameId || isCreatingNew ? (
               <form onSubmit={handleSubmit} className="space-y-6">
                 
-                <div className="flex items-center justify-between pb-4 border-b border-white/10">
-                  <h3 className="text-xs font-mono uppercase tracking-widest font-extrabold text-white">
-                    {isCreatingNew ? 'Create & Upload New Unity Project' : `Editing: ${formData.title}`}
+                <div className="flex items-center justify-between pb-4 border-b border-black/10">
+                  <h3 className="text-xs font-extrabold text-ink">
+                    {isCreatingNew ? 'New game' : formData.title}
                   </h3>
                   <button
                     type="submit"
                     disabled={saving || uploading}
-                    className="px-5 py-2.5 rounded-xl bg-gradient-to-r from-purple-500 to-violet-600 hover:from-purple-400 hover:to-violet-500 text-slate-950 font-mono font-bold text-xs uppercase tracking-wider shadow-[0_0_15px_rgba(168,85,247,0.35)] transition-all flex items-center gap-2 cursor-pointer disabled:opacity-50"
+                    className="px-5 py-2.5 rounded-xl bg-ink hover:bg-[#2a2a31] text-ink font-bold text-xs  transition-all flex items-center gap-2 cursor-pointer disabled:opacity-50"
                   >
-                    <Save className="w-4 h-4 text-slate-950" />
-                    <span>{saving ? 'Saving Project...' : 'Save Game Project'}</span>
+                    <Save className="w-4 h-4 text-ink" />
+                    <span>{saving ? 'Saving…' : 'Save'}</span>
                   </button>
                 </div>
 
                 {uploadProgressMsg && (
-                  <div className="p-3 rounded-xl bg-purple-500/10 border border-purple-500/40 text-purple-300 text-xs font-mono flex items-center gap-2">
-                    <div className="w-3.5 h-3.5 border-2 border-purple-400 border-t-transparent rounded-full animate-spin" />
+                  <div className="p-3 rounded-xl bg-accent/10 border border-accent/40 text-accent-ink text-xs flex items-center gap-2">
+                    <div className="w-3.5 h-3.5 border-2 border-accent border-t-transparent rounded-full animate-spin" />
                     <span>{uploadProgressMsg}</span>
                   </div>
                 )}
@@ -604,34 +604,34 @@ export const AdminCMSModal: React.FC<AdminCMSModalProps> = ({
                 {/* BASIC INFO */}
                 <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                   <div>
-                    <label className="block text-[11px] font-mono text-slate-400 mb-1">Game Title *</label>
+                    <label className="block text-[13px] font-semibold text-ink-2 mb-1">Game Title *</label>
                     <input
                       type="text"
                       required
                       value={formData.title || ''}
                       onChange={(e) => setFormData({ ...formData, title: e.target.value })}
-                      className="w-full px-3 py-2 bg-white/[0.03] border border-white/10 rounded-xl text-xs text-white focus:outline-none focus:border-purple-500 font-mono"
+                      className="w-full px-3 py-2 bg-white/80 border border-black/10 rounded-xl text-xs text-ink focus:outline-none focus:border-accent"
                     />
                   </div>
 
                   <div>
-                    <label className="block text-[11px] font-mono text-slate-400 mb-1">Unity Version *</label>
+                    <label className="block text-[13px] font-semibold text-ink-2 mb-1">Unity Version *</label>
                     <input
                       type="text"
                       required
                       placeholder="e.g. Unity 6 (6000.0) or 2022.3 LTS"
                       value={formData.unityVersion || ''}
                       onChange={(e) => setFormData({ ...formData, unityVersion: e.target.value })}
-                      className="w-full px-3 py-2 bg-white/[0.03] border border-white/10 rounded-xl text-xs text-white focus:outline-none focus:border-purple-500 font-mono"
+                      className="w-full px-3 py-2 bg-white/80 border border-black/10 rounded-xl text-xs text-ink focus:outline-none focus:border-accent"
                     />
                   </div>
 
                   <div>
-                    <label className="block text-[11px] font-mono text-slate-400 mb-1">Render Pipeline</label>
+                    <label className="block text-[13px] font-semibold text-ink-2 mb-1">Render Pipeline</label>
                     <select
                       value={formData.renderPipeline || 'URP'}
                       onChange={(e) => setFormData({ ...formData, renderPipeline: e.target.value as any })}
-                      className="w-full px-3 py-2 bg-[#020204] border border-white/10 rounded-xl text-xs text-white focus:outline-none focus:border-purple-500 font-mono"
+                      className="w-full px-3 py-2 bg-white/80 border border-black/10 rounded-xl text-xs text-ink focus:outline-none focus:border-accent"
                     >
                       <option value="URP">Universal Render Pipeline (URP)</option>
                       <option value="HDRP">High Definition Render Pipeline (HDRP)</option>
@@ -641,11 +641,11 @@ export const AdminCMSModal: React.FC<AdminCMSModalProps> = ({
                   </div>
 
                   <div>
-                    <label className="block text-[11px] font-mono text-slate-400 mb-1">Development Status</label>
+                    <label className="block text-[13px] font-semibold text-ink-2 mb-1">Development Status</label>
                     <select
                       value={formData.status || 'Released'}
                       onChange={(e) => setFormData({ ...formData, status: e.target.value as any })}
-                      className="w-full px-3 py-2 bg-[#020204] border border-white/10 rounded-xl text-xs text-white focus:outline-none focus:border-purple-500 font-mono"
+                      className="w-full px-3 py-2 bg-white/80 border border-black/10 rounded-xl text-xs text-ink focus:outline-none focus:border-accent"
                     >
                       <option value="Released">Released</option>
                       <option value="Playable Demo">Playable Demo</option>
@@ -658,42 +658,126 @@ export const AdminCMSModal: React.FC<AdminCMSModalProps> = ({
 
                 {/* TAGLINE & DESCRIPTION */}
                 <div>
-                  <label className="block text-[11px] font-mono text-slate-400 mb-1">Short Tagline</label>
+                  <label className="block text-[13px] font-semibold text-ink-2 mb-1">Short Tagline</label>
                   <input
                     type="text"
                     value={formData.tagline || ''}
                     onChange={(e) => setFormData({ ...formData, tagline: e.target.value })}
-                    className="w-full px-3 py-2 bg-white/[0.03] border border-white/10 rounded-xl text-xs text-white focus:outline-none focus:border-purple-500 font-mono"
+                    className="w-full px-3 py-2 bg-white/80 border border-black/10 rounded-xl text-xs text-ink focus:outline-none focus:border-accent"
                   />
                 </div>
 
+                {/* PORTFOLIO DETAILS */}
+                <div className="p-4 rounded-[22px] bg-white/55 border border-black/10 space-y-4">
+                  <h4 className="text-[15px] font-bold text-ink">Portfolio details</h4>
+                  <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
+                    {([
+                      ['role', 'My role', 'e.g. Lead programmer'],
+                      ['team', 'Team', 'e.g. Solo, Team of 4'],
+                      ['duration', 'Duration', 'e.g. 8 months'],
+                    ] as const).map(([key, label, ph]) => (
+                      <div key={key}>
+                        <label className="block text-[13px] font-semibold text-ink-2 mb-1">{label}</label>
+                        <input
+                          type="text"
+                          placeholder={ph}
+                          value={(formData[key] as string) || ''}
+                          onChange={(e) => setFormData({ ...formData, [key]: e.target.value })}
+                          className="w-full px-3 py-2 bg-white/80 border border-black/10 rounded-xl text-sm text-ink focus:outline-none focus:border-accent"
+                        />
+                      </div>
+                    ))}
+                  </div>
+                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                    <div>
+                      <label className="block text-[13px] font-semibold text-ink-2 mb-1">Genres (comma separated)</label>
+                      <input
+                        type="text"
+                        placeholder="Action RPG, Open World"
+                        value={(formData.genre || []).join(', ')}
+                        onChange={(e) => setFormData({ ...formData, genre: e.target.value.split(',').map((g) => g.trim()).filter(Boolean) })}
+                        className="w-full px-3 py-2 bg-white/80 border border-black/10 rounded-xl text-sm text-ink focus:outline-none focus:border-accent"
+                      />
+                    </div>
+                    <div>
+                      <label className="block text-[13px] font-semibold text-ink-2 mb-1">Release / start date</label>
+                      <input
+                        type="date"
+                        value={formData.releaseDate || ''}
+                        onChange={(e) => setFormData({ ...formData, releaseDate: e.target.value })}
+                        className="w-full px-3 py-2 bg-white/80 border border-black/10 rounded-xl text-sm text-ink focus:outline-none focus:border-accent"
+                      />
+                    </div>
+                    <div>
+                      <label className="block text-[13px] font-semibold text-ink-2 mb-1">Play in browser link</label>
+                      <input
+                        type="url"
+                        placeholder="https://yourname.itch.io/game"
+                        value={formData.playUrl || ''}
+                        onChange={(e) => setFormData({ ...formData, playUrl: e.target.value })}
+                        className="w-full px-3 py-2 bg-white/80 border border-black/10 rounded-xl text-sm text-ink focus:outline-none focus:border-accent"
+                      />
+                    </div>
+                    <div>
+                      <label className="block text-[13px] font-semibold text-ink-2 mb-1">Source code link</label>
+                      <input
+                        type="url"
+                        placeholder="https://github.com/you/repo"
+                        value={formData.sourceUrl || ''}
+                        onChange={(e) => setFormData({ ...formData, sourceUrl: e.target.value })}
+                        className="w-full px-3 py-2 bg-white/80 border border-black/10 rounded-xl text-sm text-ink focus:outline-none focus:border-accent"
+                      />
+                    </div>
+                  </div>
+                  <div>
+                    <label className="block text-[13px] font-semibold text-ink-2 mb-1">What I built (one item per line)</label>
+                    <textarea
+                      rows={4}
+                      placeholder={'Combo system with animation-cancel windows\nCustom HDRP shader for the rift effect'}
+                      value={(formData.technicalHighlights || []).join('\n')}
+                      onChange={(e) => setFormData({ ...formData, technicalHighlights: e.target.value.split('\n') })}
+                      onBlur={(e) => setFormData({ ...formData, technicalHighlights: e.target.value.split('\n').map((l) => l.trim()).filter(Boolean) })}
+                      className="w-full px-3 py-2 bg-white/80 border border-black/10 rounded-xl text-sm text-ink focus:outline-none focus:border-accent"
+                    />
+                  </div>
+                  <label className="flex items-center gap-2.5 text-[15px] font-medium text-ink cursor-pointer">
+                    <input
+                      type="checkbox"
+                      checked={Boolean(formData.featured)}
+                      onChange={(e) => setFormData({ ...formData, featured: e.target.checked })}
+                      className="h-4 w-4 accent-[#6d4aff]"
+                    />
+                    Feature this game on the home page
+                  </label>
+                </div>
+
                 <div>
-                  <label className="block text-[11px] font-mono text-slate-400 mb-1">Detailed Technical Overview</label>
+                  <label className="block text-[13px] font-semibold text-ink-2 mb-1">About this game</label>
                   <textarea
                     rows={4}
                     value={formData.detailedOverview || ''}
                     onChange={(e) => setFormData({ ...formData, detailedOverview: e.target.value })}
-                    className="w-full px-3 py-2 bg-white/[0.03] border border-white/10 rounded-xl text-xs text-white focus:outline-none focus:border-purple-500 font-mono"
+                    className="w-full px-3 py-2 bg-white/80 border border-black/10 rounded-xl text-xs text-ink focus:outline-none focus:border-accent"
                   />
                 </div>
 
                 {/* MEDIA, COVER IMAGE & IN-GAME SCREENSHOTS */}
-                <div className="p-4 rounded-xl bg-white/[0.02] border border-white/10 space-y-4">
-                  <h4 className="text-[10px] font-mono font-bold uppercase tracking-widest text-purple-400 flex items-center gap-2">
+                <div className="p-4 rounded-xl bg-white/55 border border-black/10 space-y-4">
+                  <h4 className="text-[10px] font-bold text-accent flex items-center gap-2">
                     <ImageIcon className="w-4 h-4" /> Cover Image & Media Assets
                   </h4>
 
                   <div>
-                    <label className="block text-[11px] font-mono text-slate-400 mb-1">Main Cover Image URL / Upload</label>
+                    <label className="block text-[13px] font-semibold text-ink-2 mb-1">Main Cover Image URL / Upload</label>
                     <div className="flex gap-2">
                       <input
                         type="text"
                         value={formData.coverImage || ''}
                         onChange={(e) => setFormData({ ...formData, coverImage: e.target.value })}
-                        className="flex-1 px-3 py-2 bg-white/[0.03] border border-white/10 rounded-xl text-xs text-white font-mono"
+                        className="flex-1 px-3 py-2 bg-white/80 border border-black/10 rounded-xl text-xs text-ink"
                       />
-                      <label className="px-3 py-2 bg-white/[0.06] hover:bg-white/[0.1] text-white rounded-xl text-xs font-mono cursor-pointer flex items-center gap-1.5 shrink-0 border border-white/10">
-                        <Upload className="w-3.5 h-3.5 text-purple-400" />
+                      <label className="px-3 py-2 bg-white hover:bg-black/[0.08] text-ink rounded-xl text-xs cursor-pointer flex items-center gap-1.5 shrink-0 border border-black/10">
+                        <Upload className="w-3.5 h-3.5 text-accent" />
                         <span>Upload File</span>
                         <input
                           type="file"
@@ -706,13 +790,13 @@ export const AdminCMSModal: React.FC<AdminCMSModalProps> = ({
                   </div>
 
                   {/* IN-GAME SCREENSHOTS GALLERY */}
-                  <div className="pt-2 border-t border-white/5 space-y-3">
+                  <div className="pt-2 border-t border-black/5 space-y-3">
                     <div className="flex items-center justify-between">
-                      <label className="block text-[11px] font-mono font-bold uppercase tracking-wider text-slate-300">
+                      <label className="block text-[11px] font-bold text-ink-2">
                         In-Game Screenshots ({formData.screenshots?.length || 0})
                       </label>
-                      <label className="px-3 py-1.5 bg-purple-500/10 hover:bg-purple-500/20 text-purple-300 border border-purple-500/30 rounded-xl text-xs font-mono cursor-pointer flex items-center gap-1.5 transition-colors">
-                        <Upload className="w-3.5 h-3.5 text-purple-400" />
+                      <label className="px-3 py-1.5 bg-accent/10 hover:bg-accent/20 text-accent-ink border border-accent/30 rounded-xl text-xs cursor-pointer flex items-center gap-1.5 transition-colors">
+                        <Upload className="w-3.5 h-3.5 text-accent" />
                         <span>Add Screenshot File</span>
                         <input
                           type="file"
@@ -727,9 +811,9 @@ export const AdminCMSModal: React.FC<AdminCMSModalProps> = ({
                     {formData.screenshots && formData.screenshots.length > 0 ? (
                       <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
                         {formData.screenshots.map((url, idx) => (
-                          <div key={idx} className="relative group rounded-xl overflow-hidden border border-white/10 bg-black/40 aspect-video">
+                          <div key={idx} className="relative group rounded-xl overflow-hidden border border-black/10 bg-black/5 aspect-video">
                             <img src={url} alt={`Screenshot ${idx + 1}`} className="w-full h-full object-cover" />
-                            <div className="absolute inset-0 bg-black/60 opacity-0 group-hover:opacity-100 transition-opacity flex items-center justify-center gap-2">
+                            <div className="absolute inset-0 bg-white/40 opacity-0 group-hover:opacity-100 transition-opacity flex items-center justify-center gap-2">
                               <button
                                 type="button"
                                 onClick={() => {
@@ -738,20 +822,20 @@ export const AdminCMSModal: React.FC<AdminCMSModalProps> = ({
                                     screenshots: prev.screenshots.filter((_, i) => i !== idx)
                                   }));
                                 }}
-                                className="p-1.5 rounded-lg bg-rose-500/80 hover:bg-rose-600 text-white text-xs font-mono transition-colors"
+                                className="p-1.5 rounded-lg bg-rose-500/80 hover:bg-rose-600 text-ink text-xs transition-colors"
                                 title="Delete Screenshot"
                               >
                                 <Trash2 className="w-3.5 h-3.5" />
                               </button>
                             </div>
-                            <span className="absolute bottom-1 left-1 px-1.5 py-0.5 rounded bg-black/70 text-[9px] font-mono text-slate-300">
+                            <span className="absolute bottom-1 left-1 px-1.5 py-0.5 rounded bg-white/70 text-[9px] text-ink-2">
                               #{idx + 1}
                             </span>
                           </div>
                         ))}
                       </div>
                     ) : (
-                      <p className="text-xs font-mono text-slate-500 italic">No in-game screenshots added yet.</p>
+                      <p className="text-xs text-ink-3 italic">No in-game screenshots added yet.</p>
                     )}
 
                     {/* Quick Image URL Adder */}
@@ -760,7 +844,7 @@ export const AdminCMSModal: React.FC<AdminCMSModalProps> = ({
                         type="text"
                         id="custom-screenshot-url-input"
                         placeholder="Or paste direct image URL (https://...)"
-                        className="flex-1 px-3 py-1.5 bg-white/[0.03] border border-white/10 rounded-xl text-xs text-white font-mono"
+                        className="flex-1 px-3 py-1.5 bg-white/80 border border-black/10 rounded-xl text-xs text-ink"
                       />
                       <button
                         type="button"
@@ -774,7 +858,7 @@ export const AdminCMSModal: React.FC<AdminCMSModalProps> = ({
                             el.value = '';
                           }
                         }}
-                        className="px-3 py-1.5 bg-white/[0.06] hover:bg-white/[0.1] text-slate-200 border border-white/10 rounded-xl text-xs font-mono cursor-pointer"
+                        className="px-3 py-1.5 bg-white hover:bg-black/[0.08] text-ink border border-black/10 rounded-xl text-xs cursor-pointer"
                       >
                         Add URL
                       </button>
@@ -782,20 +866,20 @@ export const AdminCMSModal: React.FC<AdminCMSModalProps> = ({
                   </div>
 
                   <div>
-                    <label className="block text-[11px] font-mono text-slate-400 mb-1">Gameplay Trailer YouTube Embed URL</label>
+                    <label className="block text-[13px] font-semibold text-ink-2 mb-1">Gameplay Trailer YouTube Embed URL</label>
                     <input
                       type="text"
                       placeholder="e.g. https://www.youtube.com/embed/XXXXXX"
                       value={formData.trailerUrl || ''}
                       onChange={(e) => setFormData({ ...formData, trailerUrl: e.target.value })}
-                      className="w-full px-3 py-2 bg-white/[0.03] border border-white/10 rounded-xl text-xs text-white font-mono"
+                      className="w-full px-3 py-2 bg-white/80 border border-black/10 rounded-xl text-xs text-ink"
                     />
                   </div>
                 </div>
 
                 {/* UPLOADABLE BUILD FILES MANAGEMENT */}
-                <div className="p-4 rounded-xl bg-white/[0.02] border border-white/10 space-y-4">
-                  <h4 className="text-[10px] font-mono font-bold uppercase tracking-widest text-purple-400 flex items-center gap-2">
+                <div className="p-4 rounded-xl bg-white/55 border border-black/10 space-y-4">
+                  <h4 className="text-[10px] font-bold text-accent flex items-center gap-2">
                     <FileArchive className="w-4 h-4" /> Downloadable Game Build Manager (.zip, .apk, .exe)
                   </h4>
 
@@ -803,20 +887,20 @@ export const AdminCMSModal: React.FC<AdminCMSModalProps> = ({
                   <div className="space-y-3">
                     {formData.builds && formData.builds.length > 0 ? (
                       formData.builds.map((b) => (
-                        <div key={b.id} className="p-3.5 rounded-xl bg-[#020204] border border-white/10 space-y-2.5 font-mono text-xs">
+                        <div key={b.id} className="p-3.5 rounded-xl bg-white/80 border border-black/10 space-y-2.5 text-xs">
                           <div className="flex items-center justify-between gap-2">
                             <div className="flex items-center gap-2 flex-1">
-                              <span className="font-bold text-purple-300 uppercase text-[10px] bg-purple-500/10 px-2 py-0.5 rounded border border-purple-500/30">
+                              <span className="font-bold text-accent-ink text-[10px] bg-accent/10 px-2 py-0.5 rounded border border-accent/30">
                                 {b.platform}
                               </span>
-                              <span className="text-slate-400 text-[10px]">
+                              <span className="text-ink-2 text-[10px]">
                                 ({b.fileSize} • {b.fileName})
                               </span>
                             </div>
                             <button
                               type="button"
                               onClick={() => handleRemoveBuild(b.id)}
-                              className="p-1 text-slate-500 hover:text-rose-400 transition-colors cursor-pointer"
+                              className="p-1 text-ink-3 hover:text-rose-400 transition-colors cursor-pointer"
                               title="Delete this build"
                             >
                               <Trash2 className="w-3.5 h-3.5" />
@@ -825,33 +909,33 @@ export const AdminCMSModal: React.FC<AdminCMSModalProps> = ({
 
                           <div className="grid grid-cols-1 sm:grid-cols-3 gap-2">
                             <div>
-                              <label className="block text-[10px] text-slate-400 mb-0.5">Build Title</label>
+                              <label className="block text-[12px] font-semibold text-ink-2 mb-0.5">Build Title</label>
                               <input
                                 type="text"
                                 value={b.title || ''}
                                 onChange={(e) => handleUpdateBuildField(b.id, 'title', e.target.value)}
-                                className="w-full px-2.5 py-1.5 bg-white/[0.03] border border-white/10 rounded-lg text-xs text-white focus:outline-none focus:border-purple-500"
+                                className="w-full px-2.5 py-1.5 bg-white/80 border border-black/10 rounded-lg text-xs text-ink focus:outline-none focus:border-accent"
                                 placeholder="e.g. Win64 Standalone"
                               />
                             </div>
 
                             <div>
-                              <label className="block text-[10px] text-purple-300 font-bold mb-0.5">Build Version *</label>
+                              <label className="block text-[10px] text-accent-ink font-bold mb-0.5">Build Version *</label>
                               <input
                                 type="text"
                                 value={b.version || ''}
                                 onChange={(e) => handleUpdateBuildField(b.id, 'version', e.target.value)}
-                                className="w-full px-2.5 py-1.5 bg-purple-500/10 border border-purple-500/40 rounded-lg text-xs text-purple-200 font-bold focus:outline-none focus:border-purple-400"
+                                className="w-full px-2.5 py-1.5 bg-accent/10 border border-accent/40 rounded-lg text-xs text-accent-ink font-bold focus:outline-none focus:border-accent"
                                 placeholder="e.g. 1.2.0"
                               />
                             </div>
 
                             <div>
-                              <label className="block text-[10px] text-slate-400 mb-0.5">Platform</label>
+                              <label className="block text-[12px] font-semibold text-ink-2 mb-0.5">Platform</label>
                               <select
                                 value={b.platform}
                                 onChange={(e) => handleUpdateBuildField(b.id, 'platform', e.target.value as PlatformType)}
-                                className="w-full px-2.5 py-1.5 bg-[#020204] border border-white/10 rounded-lg text-xs text-white focus:outline-none focus:border-purple-500"
+                                className="w-full px-2.5 py-1.5 bg-white/80 border border-black/10 rounded-lg text-xs text-ink focus:outline-none focus:border-accent"
                               >
                                 <option value="windows">Windows</option>
                                 <option value="mac">macOS</option>
@@ -864,31 +948,31 @@ export const AdminCMSModal: React.FC<AdminCMSModalProps> = ({
                           </div>
 
                           <div>
-                            <label className="block text-[10px] text-slate-400 mb-0.5">File URL / Download Link</label>
+                            <label className="block text-[12px] font-semibold text-ink-2 mb-0.5">File URL / Download Link</label>
                             <input
                               type="text"
                               value={b.fileUrl || ''}
                               onChange={(e) => handleUpdateBuildField(b.id, 'fileUrl', e.target.value)}
-                              className="w-full px-2.5 py-1.5 bg-white/[0.03] border border-white/10 rounded-lg text-[11px] text-slate-300 focus:outline-none focus:border-purple-500 font-mono"
+                              className="w-full px-2.5 py-1.5 bg-white/80 border border-black/10 rounded-lg text-[11px] text-ink-2 focus:outline-none focus:border-accent"
                               placeholder="File path or URL"
                             />
                           </div>
                         </div>
                       ))
                     ) : (
-                      <p className="text-xs font-mono text-slate-500 italic">No build files attached to this game yet.</p>
+                      <p className="text-xs text-ink-3 italic">No build files attached to this game yet.</p>
                     )}
                   </div>
 
                   {/* Inline Add Build Sub-Form */}
-                  <div className="p-4 rounded-xl bg-[#020204] border border-white/10 space-y-3">
-                    <span className="text-xs font-mono font-bold uppercase tracking-wider text-white block">Add / Upload New Build File</span>
+                  <div className="p-4 rounded-xl bg-white/80 border border-black/10 space-y-3">
+                    <span className="text-xs font-bold text-ink block">Add / Upload New Build File</span>
                     
                     <div className="grid grid-cols-1 sm:grid-cols-3 gap-2">
                       <select
                         value={newBuildPlatform}
                         onChange={(e) => setNewBuildPlatform(e.target.value as PlatformType)}
-                        className="px-2.5 py-2 bg-white/[0.03] border border-white/10 rounded-xl text-xs text-white font-mono"
+                        className="px-2.5 py-2 bg-white/80 border border-black/10 rounded-xl text-xs text-ink"
                       >
                         <option value="windows">Windows (.exe / .zip)</option>
                         <option value="mac">macOS (.app / .zip)</option>
@@ -902,7 +986,7 @@ export const AdminCMSModal: React.FC<AdminCMSModalProps> = ({
                         placeholder="Build Title (e.g. Win64 v1.2)"
                         value={newBuildTitle}
                         onChange={(e) => setNewBuildTitle(e.target.value)}
-                        className="px-2.5 py-2 bg-white/[0.03] border border-white/10 rounded-xl text-xs text-white font-mono"
+                        className="px-2.5 py-2 bg-white/80 border border-black/10 rounded-xl text-xs text-ink"
                       />
 
                       <input
@@ -910,7 +994,7 @@ export const AdminCMSModal: React.FC<AdminCMSModalProps> = ({
                         placeholder="Version (e.g. 1.2.0)"
                         value={newBuildVersion}
                         onChange={(e) => setNewBuildVersion(e.target.value)}
-                        className="px-2.5 py-2 bg-white/[0.03] border border-white/10 rounded-xl text-xs text-white font-mono"
+                        className="px-2.5 py-2 bg-white/80 border border-black/10 rounded-xl text-xs text-ink"
                       />
                     </div>
 
@@ -921,11 +1005,11 @@ export const AdminCMSModal: React.FC<AdminCMSModalProps> = ({
                         placeholder="File URL or upload game archive"
                         value={newBuildFileUrl}
                         onChange={(e) => setNewBuildFileUrl(e.target.value)}
-                        className="flex-1 px-3 py-2 bg-white/[0.03] border border-white/10 rounded-xl text-xs text-white font-mono"
+                        className="flex-1 px-3 py-2 bg-white/80 border border-black/10 rounded-xl text-xs text-ink"
                       />
 
-                      <label className="px-3 py-2 bg-purple-500 hover:bg-purple-400 text-slate-950 rounded-xl text-xs font-mono font-extrabold cursor-pointer flex items-center gap-1 shrink-0 uppercase tracking-wider shadow-[0_0_10px_rgba(168,85,247,0.3)]">
-                        <Upload className="w-3.5 h-3.5 text-slate-950" />
+                      <label className="px-3 py-2 bg-ink hover:bg-[#2a2a31] text-ink rounded-xl text-xs font-extrabold cursor-pointer flex items-center gap-1 shrink-0 ">
+                        <Upload className="w-3.5 h-3.5 text-ink" />
                         <span>Upload .zip/.apk</span>
                         <input
                           type="file"
@@ -939,9 +1023,9 @@ export const AdminCMSModal: React.FC<AdminCMSModalProps> = ({
                     <button
                       type="button"
                       onClick={handleAddBuild}
-                      className="w-full py-2.5 rounded-xl bg-white/[0.05] hover:bg-white/[0.1] text-purple-300 border border-white/10 font-mono font-bold text-xs uppercase tracking-wider transition-colors flex items-center justify-center gap-1.5 cursor-pointer"
+                      className="w-full py-2.5 rounded-xl bg-black/[0.05] hover:bg-black/[0.08] text-accent-ink border border-black/10 font-bold text-xs transition-colors flex items-center justify-center gap-1.5 cursor-pointer"
                     >
-                      <Plus className="w-3.5 h-3.5 text-purple-400" />
+                      <Plus className="w-3.5 h-3.5 text-accent" />
                       <span>Attach Build File to Project</span>
                     </button>
                   </div>
@@ -950,10 +1034,10 @@ export const AdminCMSModal: React.FC<AdminCMSModalProps> = ({
 
               </form>
             ) : (
-              <div className="h-full flex flex-col items-center justify-center text-center p-8 text-slate-500">
-                <Sparkles className="w-12 h-12 mb-3 text-slate-700 animate-pulse" />
-                <h3 className="text-xs font-mono uppercase tracking-widest text-slate-400 mb-1">Select a game from the left sidebar or create a new project</h3>
-                <p className="text-xs text-slate-600 font-light max-w-md">You can upload game build files, update screenshots, edit Unity specs, and manage release devlogs anytime.</p>
+              <div className="h-full flex flex-col items-center justify-center text-center p-8 text-ink-3">
+                <Sparkles className="w-12 h-12 mb-3 text-ink-3 animate-pulse" />
+                <h3 className="text-xs text-ink-2 mb-1">Pick a game on the left or add a new one</h3>
+                <p className="text-xs text-ink-3 font-light max-w-md">Edit details, screenshots, trailer and build downloads.</p>
               </div>
             )}
           </div>

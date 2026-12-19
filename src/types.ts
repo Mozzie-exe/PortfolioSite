@@ -68,21 +68,18 @@ export interface GameProject {
   minRequirements?: SystemRequirements;
   recRequirements?: SystemRequirements;
   
-  // Devlog & Updates
-  devlogs: DevlogItem[];
-  
-  // Engagement
-  reviews: ReviewItem[];
-  downloadsCount: number;
-  likesCount: number;
-  buildDownloads?: Record<string, number>; // per-build download counts, keyed by build id
-}
+  // Portfolio details (all optional so older records still load)
+  role?: string;      // e.g. "Lead programmer", "Design & code"
+  team?: string;      // e.g. "Solo", "Team of 4"
+  duration?: string;  // e.g. "8 months", "In progress"
+  sourceUrl?: string; // GitHub or other source link
+  playUrl?: string;   // Playable web build (itch.io, WebGL page)
 
-export interface FilterState {
-  searchQuery: string;
-  selectedGenre: string;
-  selectedPlatform: string;
-  selectedUnityVersion: string;
-  selectedStatus: string;
-  sortBy: 'featured' | 'newest' | 'downloads' | 'rating';
+  // Legacy fields kept so existing Firestore documents still type-check.
+  // The site no longer shows or updates them.
+  devlogs?: DevlogItem[];
+  reviews?: ReviewItem[];
+  downloadsCount?: number;
+  likesCount?: number;
+  buildDownloads?: Record<string, number>;
 }

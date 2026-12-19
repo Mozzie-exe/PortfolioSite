@@ -1,23 +1,20 @@
 import React, { useState, useEffect, useMemo } from 'react';
-import { GameProject, FilterState, ReviewItem } from './types';
+import { GameProject, GameStatus } from './types';
 import { INITIAL_GAMES } from './data/initialGames';
 import { Header } from './components/Header';
-import { HeroFeatured } from './components/HeroFeatured';
-import { FilterBar } from './components/FilterBar';
+import { HomeBento } from './components/HomeBento';
 import { GameCard } from './components/GameCard';
 import { GameDetailPage } from './components/GameDetailPage';
 import { AdminCMSModal } from './components/AdminCMSModal';
 import { AdminLoginModal } from './components/AdminLoginModal';
 import { AboutDevModal } from './components/AboutDevModal';
 import { ContactModal } from './components/ContactModal';
-import { Gamepad2, Layers, RefreshCw, Sparkles, AlertCircle } from 'lucide-react';
+import { Gamepad2 } from 'lucide-react';
+import { SITE } from './siteConfig';
 import {
   subscribeGames,
   saveGameToFirestore,
   deleteGameFromFirestore,
-  addReviewToFirestore,
-  incrementLikesInFirestore,
-  incrementDownloadsInFirestore,
   watchAuth,
   signOutAdmin
 } from './lib/firebase';
@@ -114,15 +111,8 @@ export default function App() {
     setAdminOpen(false);
   };
 
-  // Filters State
-  const [filters, setFilters] = useState<FilterState>({
-    searchQuery: '',
-    selectedGenre: 'ALL',
-    selectedPlatform: 'ALL',
-    selectedUnityVersion: 'ALL',
-    selectedStatus: 'ALL',
-    sortBy: 'featured'
-  });
+  // Status filter for the games list ('ALL' shows everything)
+  const [statusFilter, setStatusFilter] = useState<'ALL' | GameStatus>('ALL');
 
   // Save game project to Firestore & Express API
   const handleSaveGame = async (gameToSave: GameProject, isNew: boolean) => {
@@ -186,311 +176,109 @@ export default function App() {
     }
   };
 
-  // Like game in Firestore & API
-  const handleLikeGame = async (gameId: string) => {
-    // Optimistic local state update
-    setGames((prev) =>
-      prev.map((g) => (g.id === gameId ? { ...g, likesCount: g.likesCount + 1 } : g))
-    );
-    if (selectedGame && selectedGame.id === gameId) {
-      setSelectedGame((prev) => (prev ? { ...prev, likesCount: prev.likesCount + 1 } : null));
-    }
+  // Featured game for the big widget
+  const featuredGame = useMemo(() => games.find((g) => g.featured) || games[0], [games]);
 
-    try {
-      await incrementLikesInFirestore(gameId);
-    } catch (err) {
-      console.error('Firestore like error:', err);
-    }
-
-    try {
-      await fetch(`/api/games/${gameId}/like`, { method: 'POST' });
-    } catch (err) {
-      console.warn('Backend like endpoint unavailable:', err);
-    }
-  };
-
-  // Record Download event in Firestore & API
-  const handleRecordDownload = async (gameId: string, buildId: string) => {
-    // Optimistic local state update
-    setGames((prev) =>
-      prev.map((g) =>
-        g.id === gameId
-          ? {
-              ...g,
-              downloadsCount: g.downloadsCount + 1,
-              buildDownloads: { ...g.buildDownloads, [buildId]: (g.buildDownloads?.[buildId] || 0) + 1 }
-            }
-          : g
-      )
-    );
-    if (selectedGame && selectedGame.id === gameId) {
-      setSelectedGame((prev) =>
-        prev
-          ? {
-              ...prev,
-              downloadsCount: prev.downloadsCount + 1,
-              buildDownloads: { ...prev.buildDownloads, [buildId]: (prev.buildDownloads?.[buildId] || 0) + 1 }
-            }
-          : null
-      );
-    }
-
-    try {
-      await incrementDownloadsInFirestore(gameId, buildId);
-    } catch (err) {
-      console.error('Firestore download count increment error:', err);
-    }
-
-    try {
-      await fetch(`/api/games/${gameId}/download/${buildId}`, { method: 'POST' });
-    } catch (err) {
-      console.warn('Backend download endpoint unavailable:', err);
-    }
-  };
-
-  // Add Community Review in Firestore & API
-  const handleAddReview = async (gameId: string, author: string, rating: number, comment: string) => {
-    const newReview: ReviewItem = {
-      id: `rev-${Date.now()}`,
-      author,
-      rating,
-      date: new Date().toISOString().split('T')[0],
-      comment
-    };
-
-    try {
-      await addReviewToFirestore(gameId, newReview);
-    } catch (err) {
-      console.error('Firestore review error:', err);
-    }
-
-    try {
-      await fetch(`/api/games/${gameId}/reviews`, {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ author, rating, comment })
-      });
-    } catch (err) {
-      console.warn('Backend review API unavailable:', err);
-    }
-
-    setGames((prev) =>
-      prev.map((g) => (g.id === gameId ? { ...g, reviews: [newReview, ...(g.reviews || [])] } : g))
-    );
-    if (selectedGame && selectedGame.id === gameId) {
-      setSelectedGame((prev) =>
-        prev ? { ...prev, reviews: [newReview, ...(prev.reviews || [])] } : null
-      );
-    }
-  };
-
-  // Available unique genres for filtering
-  const availableGenres = useMemo(() => {
-    const genreSet = new Set<string>();
-    games.forEach((g) => g.genre?.forEach((gn) => genreSet.add(gn)));
-    return Array.from(genreSet);
+  // Only offer filter chips for statuses that actually exist
+  const statuses = useMemo(() => {
+    const order: GameStatus[] = ['Released', 'Playable Demo', 'Early Access', 'In Development', 'Prototype'];
+    const present = new Set(games.map((g) => g.status));
+    return order.filter((s) => present.has(s));
   }, [games]);
 
-  // Spotlight featured project
-  const featuredGame = useMemo(() => {
-    return games.find((g) => g.featured) || games[0];
-  }, [games]);
-
-  // Filtered & Sorted Games List
-  const filteredGames = useMemo(() => {
+  // Featured first, then newest
+  const visibleGames = useMemo(() => {
     return games
-      .filter((game) => {
-        // Search query filter
-        if (filters.searchQuery) {
-          const q = filters.searchQuery.toLowerCase();
-          const matchTitle = game.title.toLowerCase().includes(q);
-          const matchDesc = game.description.toLowerCase().includes(q);
-          const matchUnity = game.unityVersion.toLowerCase().includes(q);
-          const matchGenre = game.genre.some((g) => g.toLowerCase().includes(q));
-          const matchHighlights = game.technicalHighlights?.some((h) => h.toLowerCase().includes(q));
-
-          if (!matchTitle && !matchDesc && !matchUnity && !matchGenre && !matchHighlights) {
-            return false;
-          }
-        }
-
-        // Genre filter
-        if (filters.selectedGenre !== 'ALL') {
-          if (!game.genre.includes(filters.selectedGenre)) return false;
-        }
-
-        // Platform filter
-        if (filters.selectedPlatform !== 'ALL') {
-          const hasPlatform = game.builds?.some((b) => b.platform === filters.selectedPlatform);
-          if (!hasPlatform) return false;
-        }
-
-        // Status filter
-        if (filters.selectedStatus !== 'ALL') {
-          if (game.status !== filters.selectedStatus) return false;
-        }
-
-        return true;
-      })
+      .filter((g) => statusFilter === 'ALL' || g.status === statusFilter)
       .sort((a, b) => {
-        if (filters.sortBy === 'featured') {
-          if (a.featured && !b.featured) return -1;
-          if (!a.featured && b.featured) return 1;
-          return 0;
-        }
-        if (filters.sortBy === 'newest') {
-          return new Date(b.releaseDate).getTime() - new Date(a.releaseDate).getTime();
-        }
-        if (filters.sortBy === 'downloads') {
-          return b.downloadsCount - a.downloadsCount;
-        }
-        if (filters.sortBy === 'rating') {
-          const avgA = a.reviews?.length ? a.reviews.reduce((acc, r) => acc + r.rating, 0) / a.reviews.length : 5;
-          const avgB = b.reviews?.length ? b.reviews.reduce((acc, r) => acc + r.rating, 0) / b.reviews.length : 5;
-          return avgB - avgA;
-        }
-        return 0;
+        if (a.featured !== b.featured) return a.featured ? -1 : 1;
+        return new Date(b.releaseDate || 0).getTime() - new Date(a.releaseDate || 0).getTime();
       });
-  }, [games, filters]);
+  }, [games, statusFilter]);
+
+  const openAdmin = () => (isAdminLoggedIn ? setAdminOpen(true) : setAdminLoginOpen(true));
+  const goHome = () => {
+    setSelectedGame(null);
+    window.scrollTo({ top: 0, behavior: 'smooth' });
+  };
 
   return (
-    <div className="min-h-screen bg-slate-950 text-slate-100 font-sans antialiased flex flex-col selection:bg-cyan-500 selection:text-slate-950">
-      
-      {/* Top Header */}
+    <div className="min-h-screen flex flex-col">
+      {/* Soft color behind the glass */}
+      <div className="ambient" aria-hidden="true"><i /><i /><i /></div>
+
       <Header
-        onOpenAdmin={() => {
-          if (isAdminLoggedIn) {
-            setAdminOpen(true);
-          } else {
-            setAdminLoginOpen(true);
-          }
-        }}
+        activeTab={selectedGame ? 'detail' : 'showcase'}
+        onNavigateHome={goHome}
         onOpenAbout={() => setAboutOpen(true)}
         onOpenContact={() => setContactOpen(true)}
-        activeTab={selectedGame ? 'detail' : 'showcase'}
-        onNavigateHome={() => setSelectedGame(null)}
-        gamesCount={games.length}
         isAdminLoggedIn={isAdminLoggedIn}
+        onOpenAdmin={openAdmin}
         onLogoutAdmin={handleLogoutAdmin}
       />
 
-      {/* Main Container */}
-      <main className="flex-1 pb-16">
+      <main className="flex-1 pb-28 sm:pb-12">
         {selectedGame ? (
-          /* Detailed Game View */
-          <GameDetailPage
-            game={selectedGame}
-            onBack={() => setSelectedGame(null)}
-            onLikeGame={handleLikeGame}
-            onRecordDownload={handleRecordDownload}
-          />
+          <GameDetailPage game={selectedGame} onBack={goHome} />
         ) : (
-          /* Main Showcase Hub */
-          <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 pt-8">
-            
-            {/* Featured Spotlight Hero */}
-            {featuredGame && (
-              <HeroFeatured
-                game={featuredGame}
-                onSelectGame={(g) => setSelectedGame(g)}
-              />
-            )}
-
-            {/* Filter Bar */}
-            <div className="flex items-center justify-between mb-2">
-              <h2 className="text-xl font-black text-white tracking-tight flex items-center gap-2">
-                <Layers className="w-5 h-5 text-cyan-400" />
-                Projects Vault
-              </h2>
-              <span className="text-xs text-slate-400 font-medium">
-                Showing {filteredGames.length} of {games.length} Games
-              </span>
-            </div>
-
-            <FilterBar
-              filters={filters}
-              onFilterChange={(updated) => setFilters((prev) => ({ ...prev, ...updated }))}
-              onReset={() =>
-                setFilters({
-                  searchQuery: '',
-                  selectedGenre: 'ALL',
-                  selectedPlatform: 'ALL',
-                  selectedUnityVersion: 'ALL',
-                  selectedStatus: 'ALL',
-                  sortBy: 'featured'
-                })
-              }
-              availableGenres={availableGenres}
+          <div className="mx-auto max-w-[1180px] px-4 sm:px-6 pt-8 sm:pt-10">
+            <HomeBento
+              games={games}
+              featured={featuredGame}
+              onSelectGame={setSelectedGame}
+              onOpenContact={() => setContactOpen(true)}
+              onOpenAbout={() => setAboutOpen(true)}
             />
 
-            {/* Games Cards Grid */}
-            {filteredGames.length > 0 ? (
-              <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-6">
-                {filteredGames.map((game) => (
-                  <GameCard
-                    key={game.id}
-                    game={game}
-                    onSelectGame={(g) => setSelectedGame(g)}
-                  />
+            {/* Games */}
+            <div className="mt-10 mb-4 flex flex-wrap items-center justify-between gap-3 px-1">
+              <h2 className="text-[26px] font-extrabold tracking-[-0.025em]">Games</h2>
+              {statuses.length > 1 && (
+                <div className="glass no-scrollbar flex max-w-full overflow-x-auto rounded-full p-1" role="group" aria-label="Filter by status">
+                  {(['ALL', ...statuses] as const).map((s) => (
+                    <button
+                      key={s}
+                      onClick={() => setStatusFilter(s)}
+                      aria-pressed={statusFilter === s}
+                      className={`whitespace-nowrap rounded-full px-4 py-1.5 text-[14px] font-medium transition-colors ${
+                        statusFilter === s ? 'bg-ink text-white' : 'hover:bg-white/70'
+                      }`}
+                    >
+                      {s === 'ALL' ? 'All' : s}
+                    </button>
+                  ))}
+                </div>
+              )}
+            </div>
+
+            {visibleGames.length > 0 ? (
+              <div className="grid grid-cols-1 md:grid-cols-2 gap-4 sm:gap-[18px]">
+                {visibleGames.map((game) => (
+                  <GameCard key={game.id} game={game} onSelectGame={setSelectedGame} />
                 ))}
               </div>
-            ) : games.length === 0 ? (
-              <div className="p-12 text-center rounded-2xl bg-[#020204] border border-white/10 my-8">
-                <Gamepad2 className="w-12 h-12 text-purple-500/50 mx-auto mb-3" />
-                <h3 className="text-base font-bold text-white mb-1">No Projects Published Yet</h3>
-                <p className="text-xs text-slate-400 mb-4 font-light">Use the Admin CMS panel to add your Unity projects, screenshots, builds, and devlogs.</p>
-                <button
-                  onClick={() => {
-                    if (isAdminLoggedIn) {
-                      setAdminOpen(true);
-                    } else {
-                      setAdminLoginOpen(true);
-                    }
-                  }}
-                  className="px-5 py-2.5 bg-gradient-to-r from-purple-500 to-violet-600 hover:from-purple-400 hover:to-violet-500 text-slate-950 rounded-xl text-xs font-mono font-bold uppercase tracking-wider transition-all shadow-[0_0_20px_rgba(168,85,247,0.35)] cursor-pointer"
-                >
-                  Open Admin CMS
-                </button>
-              </div>
             ) : (
-              <div className="p-12 text-center rounded-2xl bg-[#020204] border border-white/10 my-8">
-                <AlertCircle className="w-12 h-12 text-slate-600 mx-auto mb-3" />
-                <h3 className="text-base font-bold text-white mb-1">No Unity Projects Match Your Filters</h3>
-                <p className="text-xs text-slate-400 mb-4 font-light">Try clearing your search query or adjusting genre/platform filters.</p>
-                <button
-                  onClick={() =>
-                    setFilters({
-                      searchQuery: '',
-                      selectedGenre: 'ALL',
-                      selectedPlatform: 'ALL',
-                      selectedUnityVersion: 'ALL',
-                      selectedStatus: 'ALL',
-                      sortBy: 'featured'
-                    })
-                  }
-                  className="px-4 py-2 bg-white/[0.05] hover:bg-white/[0.1] text-purple-300 border border-white/10 rounded-xl text-xs font-mono font-bold transition-all cursor-pointer"
-                >
-                  Reset All Filters
-                </button>
+              <div className="glass rounded-[28px] p-10 text-center">
+                <Gamepad2 className="mx-auto mb-3 h-10 w-10 text-ink-3" />
+                <h3 className="text-[19px] font-bold">{loading ? 'Loading games…' : 'No games here yet'}</h3>
+                {!loading && isAdminLoggedIn && (
+                  <button onClick={() => setAdminOpen(true)} className="pill pill-dark mt-4">Add a game</button>
+                )}
               </div>
             )}
-
           </div>
         )}
       </main>
 
-      {/* Footer */}
-      <footer className="border-t border-white/10 bg-[#020204] py-8 text-xs text-slate-500 text-center">
-        <div className="max-w-7xl mx-auto px-4 flex flex-col sm:flex-row items-center justify-between gap-4">
-          <div className="flex items-center gap-2 text-slate-400 font-mono text-[11px]">
-            <Gamepad2 className="w-4 h-4 text-purple-400" />
-            <span>Mozzie • Kerem Guvenli Game Development Studio</span>
-          </div>
-          <p className="font-mono text-[11px]">© {new Date().getFullYear()} Mozzie (Kerem Guvenli). All rights reserved.</p>
+      <footer className="mx-auto w-full max-w-[1180px] px-4 sm:px-6 pb-28 sm:pb-8">
+        <div className="flex flex-wrap items-center justify-between gap-3 border-t border-black/5 pt-6 text-[14px] text-ink-2">
+          <span>© {new Date().getFullYear()} {SITE.name}</span>
+          {!isAdminLoggedIn && (
+            <button onClick={openAdmin} className="text-ink-3 hover:text-ink">Admin</button>
+          )}
         </div>
       </footer>
 
-      {/* Studio CMS Admin Modal */}
       {adminOpen && (
         <AdminCMSModal
           games={games}
@@ -500,29 +288,9 @@ export default function App() {
           onDeleteGame={handleDeleteGame}
         />
       )}
-
-      {/* Admin Login Authentication Modal */}
-      {adminLoginOpen && (
-        <AdminLoginModal
-          onClose={() => setAdminLoginOpen(false)}
-          onSuccessLogin={handleSuccessAdminLogin}
-        />
-      )}
-
-      {/* Developer Specs Modal */}
-      {aboutOpen && (
-        <AboutDevModal
-          onClose={() => setAboutOpen(false)}
-        />
-      )}
-
-      {/* Developer Contact Modal */}
-      {contactOpen && (
-        <ContactModal
-          onClose={() => setContactOpen(false)}
-        />
-      )}
-
+      {adminLoginOpen && <AdminLoginModal onClose={() => setAdminLoginOpen(false)} onSuccessLogin={handleSuccessAdminLogin} />}
+      {aboutOpen && <AboutDevModal onClose={() => setAboutOpen(false)} onOpenContact={() => setContactOpen(true)} />}
+      {contactOpen && <ContactModal onClose={() => setContactOpen(false)} />}
     </div>
   );
 }

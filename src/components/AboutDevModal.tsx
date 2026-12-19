@@ -1,82 +1,56 @@
 import React from 'react';
-import { X, Gamepad2, Cpu, Code2, Layers, Terminal, Sparkles, CheckCircle2 } from 'lucide-react';
+import { MapPin, Mail } from 'lucide-react';
+import { GlassModal } from './GlassModal';
+import { SITE } from '../siteConfig';
 
 interface AboutDevModalProps {
   onClose: () => void;
+  onOpenContact: () => void;
 }
 
-export const AboutDevModal: React.FC<AboutDevModalProps> = ({ onClose }) => {
-  return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center p-3 sm:p-4 bg-[#020204]/95 backdrop-blur-xl animate-fadeIn">
-      <div className="relative w-full max-w-2xl max-h-[90vh] bg-[#020204] border border-white/10 rounded-2xl shadow-2xl flex flex-col overflow-hidden">
-        
-        {/* Header */}
-        <div className="p-4 sm:p-5 bg-white/[0.02] border-b border-white/10 flex items-center justify-between shrink-0">
-          <div className="flex items-center gap-2.5 sm:gap-3">
-            <div className="p-2 sm:p-2.5 rounded-xl bg-purple-500/10 border border-purple-500/30 text-purple-400">
-              <Gamepad2 className="w-4 h-4 sm:w-5 sm:h-5" />
-            </div>
-            <div>
-              <h2 className="text-xs sm:text-sm font-mono uppercase tracking-widest font-extrabold text-white">Mozzie — Kerem Guvenli</h2>
-              <p className="text-[10px] sm:text-xs text-slate-400 font-light">Lead Game Architect & Systems Engineer</p>
-            </div>
-          </div>
-          <button
-            onClick={onClose}
-            className="p-1.5 rounded-lg hover:bg-white/10 text-slate-400 hover:text-white cursor-pointer"
-          >
-            <X className="w-5 h-5" />
-          </button>
+const SKILLS = [
+  { title: 'Unity 6 and 2022 LTS', desc: 'URP, HDRP, custom render features' },
+  { title: 'C# gameplay systems', desc: 'Jobs, Burst, clean architecture' },
+  { title: 'Graphics and shaders', desc: 'HLSL, Shader Graph, lighting' },
+  { title: 'Physics', desc: 'PhysX, custom character controllers' },
+  { title: 'Audio', desc: 'FMOD, spatial sound' },
+  { title: '3D pipeline', desc: 'Blender, Substance Painter, baking' }
+];
+
+export const AboutDevModal: React.FC<AboutDevModalProps> = ({ onClose, onOpenContact }) => (
+  <GlassModal
+    title={SITE.name}
+    subtitle={SITE.role}
+    onClose={onClose}
+    maxWidth="max-w-2xl"
+    icon={
+      <span className="grid h-14 w-14 place-items-center rounded-full bg-gradient-to-br from-accent to-[#ff7aa8] text-2xl font-extrabold text-white">
+        {SITE.name.charAt(0)}
+      </span>
+    }
+  >
+    <p className="text-[16px] leading-[1.6] max-w-[62ch]">{SITE.about}</p>
+
+    <h3 className="mt-6 text-[17px] font-bold">Skills</h3>
+    <div className="mt-2 grid grid-cols-1 sm:grid-cols-2 gap-2">
+      {SKILLS.map((s) => (
+        <div key={s.title} className="rounded-2xl bg-white/75 px-4 py-3">
+          <div className="font-semibold text-[15px]">{s.title}</div>
+          <div className="text-[14px] text-ink-2">{s.desc}</div>
         </div>
-
-        {/* Content */}
-        <div className="p-4 sm:p-6 space-y-4 sm:space-y-6 text-xs text-slate-300 overflow-y-auto">
-          
-          {/* Bio Summary */}
-          <div className="p-3.5 sm:p-4 rounded-xl bg-white/[0.02] border border-white/10 font-light">
-            <h3 className="text-xs font-mono uppercase tracking-wider font-bold text-white mb-2 flex items-center gap-2">
-              <Sparkles className="w-4 h-4 text-purple-400" /> Professional Summary
-            </h3>
-            <p className="leading-relaxed text-slate-300">
-              Experienced Unity Game Developer specializing in real-time 3D physics engines, HLSL custom shaders, High-Definition Render Pipeline (HDRP/URP), and low-level C# performance optimization using Unity DOTS, Burst Compiler, and Job Systems.
-            </p>
-          </div>
-
-          {/* Tech Matrix */}
-          <div>
-            <h3 className="text-xs font-mono uppercase tracking-widest text-purple-400 mb-3 flex items-center gap-2">
-              <Cpu className="w-4 h-4" /> Technical Proficiency & Tooling
-            </h3>
-            <div className="grid grid-cols-1 sm:grid-cols-2 gap-2 sm:gap-2.5">
-              {[
-                { title: 'Unity Engine 6 & 2022 LTS', desc: 'HDRP, URP, Custom Render Pipelines' },
-                { title: 'C# / Native C++ Plugins', desc: 'Burst Compiler, SIMD Jobs System' },
-                { title: 'Graphics & Shader Graph', desc: 'HLSL, Dynamic Volumetric Lighting, Raytracing' },
-                { title: 'Physics & DOTS/ECS', desc: 'PhysX 5, Custom Kinematic Rigidbodies' },
-                { title: 'Audio & Middleware', desc: 'FMOD Studio, Spatialized 3D Soundscapes' },
-                { title: '3D Pipeline & Art', desc: 'Blender, Substance Painter, Texture Baking' },
-              ].map((item, idx) => (
-                <div key={idx} className="p-3 rounded-xl bg-[#020204] border border-white/10 font-mono">
-                  <span className="font-bold text-white block mb-0.5 text-xs">{item.title}</span>
-                  <span className="text-[10px] text-slate-400 block font-light">{item.desc}</span>
-                </div>
-              ))}
-            </div>
-          </div>
-
-          {/* Capabilities & Contact */}
-          <div className="pt-4 border-t border-white/10 flex flex-col sm:flex-row sm:items-center justify-between gap-2 text-slate-400 text-[11px] font-mono">
-            <span className="flex items-center gap-1.5">
-              <CheckCircle2 className="w-4 h-4 text-emerald-400 shrink-0" /> Istanbul, Turkey • Unity 6 / URP / HDRP
-            </span>
-            <span className="text-purple-400 font-bold select-all">
-              akguvenli0@gmail.com
-            </span>
-          </div>
-
-        </div>
-
-      </div>
+      ))}
     </div>
-  );
-};
+
+    <div className="mt-6 flex flex-wrap items-center gap-3">
+      <button onClick={() => { onClose(); onOpenContact(); }} className="pill pill-dark">
+        <Mail className="w-4 h-4" /> Get in touch
+      </button>
+      {SITE.resumeUrl && (
+        <a href={SITE.resumeUrl} target="_blank" rel="noopener noreferrer" className="pill pill-light">Résumé</a>
+      )}
+      <span className="inline-flex items-center gap-1.5 text-[14px] text-ink-2">
+        <MapPin className="w-4 h-4" /> {SITE.location}
+      </span>
+    </div>
+  </GlassModal>
+);

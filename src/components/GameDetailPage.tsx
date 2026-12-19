@@ -1,445 +1,301 @@
-import React, { useState } from 'react';
+import React, { useEffect, useState } from 'react';
+import { ArrowLeft, Play, Download, Code2, Check, X, ChevronLeft, ChevronRight, Globe } from 'lucide-react';
 import { GameProject, GameBuild } from '../types';
-import { 
-  ArrowLeft, Download, Play, Heart, Calendar, Cpu, Monitor, 
-  CheckCircle, ShieldCheck, ChevronRight, X, ExternalLink, HardDrive, 
-  Layers, Sparkles, Terminal, FileCode, Check 
-} from 'lucide-react';
+import { StatusBadge } from './StatusBadge';
+import { PlatformIcon, PLATFORM_NAME } from './PlatformIcon';
 
 interface GameDetailPageProps {
   game: GameProject;
   onBack: () => void;
-  onLikeGame: (gameId: string) => void;
-  onRecordDownload: (gameId: string, buildId: string) => void;
 }
 
-export const GameDetailPage: React.FC<GameDetailPageProps> = ({
-  game,
-  onBack,
-  onLikeGame,
-  onRecordDownload
-}) => {
-  const [selectedScreenshot, setSelectedScreenshot] = useState<string>(
-    game.screenshots && game.screenshots.length > 0 ? game.screenshots[0] : game.coverImage
-  );
+/** Only http(s) and site-relative links are rendered; anything else is dropped. */
+const safeUrl = (url?: string) => {
+  if (!url) return '';
+  const u = url.trim();
+  return /^https?:\/\//i.test(u) || u.startsWith('/') ? u : '';
+};
 
-  React.useEffect(() => {
-    if (game.screenshots && game.screenshots.length > 0) {
-      setSelectedScreenshot(game.screenshots[0]);
-    } else {
-      setSelectedScreenshot(game.coverImage);
-    }
-  }, [game.id, game.screenshots, game.coverImage]);
-  const [lightboxOpen, setLightboxOpen] = useState(false);
-  const [downloadingBuildId, setDownloadingBuildId] = useState<string | null>(null);
-  const [downloadSuccessMessage, setDownloadSuccessMessage] = useState<string | null>(null);
-  const [hasLiked, setHasLiked] = useState(false);
+export const GameDetailPage: React.FC<GameDetailPageProps> = ({ game, onBack }) => {
+  const gallery = (game.screenshots?.length ? game.screenshots : [game.coverImage]).filter(Boolean);
+  const [lightboxIndex, setLightboxIndex] = useState<number | null>(null);
+  const [notice, setNotice] = useState<{ tone: 'ok' | 'warn'; text: string } | null>(null);
+
+  // Start at the top whenever a different game opens.
+  useEffect(() => window.scrollTo({ top: 0 }), [game.id]);
+
+  // Arrow keys and Esc in the lightbox.
+  useEffect(() => {
+    if (lightboxIndex === null) return;
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') setLightboxIndex(null);
+      if (e.key === 'ArrowRight') setLightboxIndex((i) => (i === null ? i : (i + 1) % gallery.length));
+      if (e.key === 'ArrowLeft') setLightboxIndex((i) => (i === null ? i : (i - 1 + gallery.length) % gallery.length));
+    };
+    document.addEventListener('keydown', onKey);
+    return () => document.removeEventListener('keydown', onKey);
+  }, [lightboxIndex, gallery.length]);
 
   const handleDownload = (build: GameBuild) => {
-    setDownloadingBuildId(build.id);
-    onRecordDownload(game.id, build.id);
-
-    setTimeout(() => {
-      setDownloadingBuildId(null);
-
-      // 1. Detect invalid local blob or data URLs from previous session
-      if (build.fileUrl.startsWith('blob:') || build.fileUrl.startsWith('data:')) {
-        alert(
-          `The download link for "${build.title}" is an expired local browser file reference.\n\n` +
-          `Please log into Admin CMS, select this game, and either:\n` +
-          `1. Upload the build file again via the "Upload .zip/.apk" button\n` +
-          `2. Or paste a direct Google Drive / Mega / Dropbox download link into the File URL input box.`
-        );
-        return;
-      }
-
-      setDownloadSuccessMessage(`Downloading ${build.title} (${build.fileName}). Check your browser downloads!`);
-
-      // 2. Handle External URLs (Google Drive, Mega, Dropbox, external CDN)
-      if (build.fileUrl.startsWith('http://') || build.fileUrl.startsWith('https://')) {
-        window.open(build.fileUrl, '_blank');
-        setTimeout(() => setDownloadSuccessMessage(null), 6000);
-        return;
-      }
-
-      // 3. Handle Server Uploaded Files (/uploads/builds/...)
-      let downloadUrl = build.fileUrl;
-      if (build.fileUrl.startsWith('/uploads/') || build.fileUrl.startsWith('uploads/')) {
-        downloadUrl = `/api/download?file=${encodeURIComponent(build.fileUrl)}`;
-      }
-
+    const url = build.fileUrl || '';
+    if (url.startsWith('blob:') || url.startsWith('data:')) {
+      setNotice({ tone: 'warn', text: `The ${PLATFORM_NAME[build.platform]} build link has expired. It needs to be uploaded again.` });
+      return;
+    }
+    if (/^https?:\/\//i.test(url)) {
+      window.open(url, '_blank', 'noopener,noreferrer');
+    } else if (url.startsWith('/uploads/') || url.startsWith('uploads/')) {
       const link = document.createElement('a');
-      link.href = downloadUrl;
+      link.href = `/api/download?file=${encodeURIComponent(url)}`;
       link.download = build.fileName || `${game.title.replace(/\s+/g, '_')}_${build.platform}.zip`;
-      link.target = '_blank';
       document.body.appendChild(link);
       link.click();
-      document.body.removeChild(link);
-
-      setTimeout(() => setDownloadSuccessMessage(null), 6000);
-    }, 600);
-  };
-
-  const handleLike = () => {
-    if (!hasLiked) {
-      setHasLiked(true);
-      onLikeGame(game.id);
+      link.remove();
+    } else {
+      setNotice({ tone: 'warn', text: 'This build has no download link yet.' });
+      return;
     }
+    setNotice({ tone: 'ok', text: `Downloading ${build.fileName || build.title}. Check your browser’s downloads.` });
+    setTimeout(() => setNotice(null), 6000);
   };
+
+  const year = game.releaseDate ? new Date(game.releaseDate).getFullYear() : NaN;
+  const facts = [
+    game.role && { k: 'Role', v: game.role },
+    game.team && { k: 'Team', v: game.team },
+    game.duration && { k: 'Duration', v: game.duration },
+    { k: 'Engine', v: game.unityVersion, sub: game.renderPipeline },
+    !Number.isNaN(year) && { k: game.status === 'Released' ? 'Released' : 'Started', v: String(year) }
+  ].filter(Boolean).slice(0, 4) as { k: string; v: string; sub?: string }[];
+
+  const playUrl = safeUrl(game.playUrl);
+  const sourceUrl = safeUrl(game.sourceUrl);
+  const trailerUrl = safeUrl(game.trailerUrl);
+  const overview = game.detailedOverview || game.description;
 
   return (
-    <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8 animate-fadeIn">
-      
-      {/* Top Back Navigation Bar */}
-      <div className="flex items-center justify-between mb-6">
-        <button
-          onClick={onBack}
-          className="px-4 py-2.5 rounded-xl bg-white/[0.04] hover:bg-white/[0.08] text-slate-200 border border-white/10 transition-all flex items-center gap-2 text-xs font-mono tracking-wider uppercase shadow-sm cursor-pointer"
-        >
-          <ArrowLeft className="w-4 h-4 text-purple-400" />
-          <span>Back to All Projects</span>
+    <div className="mx-auto max-w-[1180px] px-4 sm:px-6 pt-6 pb-10">
+      {/* Hero */}
+      <section className="relative overflow-hidden rounded-[30px] sm:rounded-[36px] aspect-[4/5] sm:aspect-[21/9] shadow-[0_30px_60px_-24px_rgba(60,30,120,.45)]">
+        <img src={game.coverImage} alt="" className="absolute inset-0 h-full w-full object-cover" />
+        <button onClick={onBack} className="glass round absolute left-4 top-4" aria-label="Back to games">
+          <ArrowLeft className="w-5 h-5" />
         </button>
 
-        <div className="flex items-center gap-3">
-          <button
-            onClick={handleLike}
-            className={`px-4 py-2.5 rounded-xl border transition-all text-xs font-mono uppercase tracking-wider flex items-center gap-2 shadow-sm ${
-              hasLiked
-                ? 'bg-rose-500/10 text-rose-300 border-rose-500/40'
-                : 'bg-white/[0.04] hover:bg-white/[0.08] text-slate-300 border-white/10'
-            }`}
-          >
-            <Heart className={`w-4 h-4 ${hasLiked ? 'fill-rose-500 text-rose-500' : 'text-slate-400'}`} />
-            <span>{game.likesCount} Likes</span>
-          </button>
-        </div>
-      </div>
-
-      {/* Hero Header Banner */}
-      <div className="relative rounded-2xl overflow-hidden bg-white/[0.02] border border-white/10 p-6 sm:p-10 mb-10 shadow-2xl backdrop-blur-md">
-        <div className="absolute inset-0 z-0 opacity-20 pointer-events-none">
-          <img src={game.coverImage} alt={game.title} className="w-full h-full object-cover filter blur-sm" />
-          <div className="absolute inset-0 bg-gradient-to-t from-[#020204] via-[#020204]/90 to-transparent" />
-        </div>
-
-        <div className="relative z-10 flex flex-col md:flex-row md:items-end justify-between gap-6">
-          <div className="max-w-3xl">
-            <div className="flex flex-wrap items-center gap-2 mb-3">
-              <span className="px-2.5 py-1 rounded-md bg-purple-500/10 border border-purple-500/30 text-purple-300 text-[10px] font-mono font-bold tracking-widest uppercase">
-                {game.status}
-              </span>
-              <span className="px-2.5 py-1 rounded-md bg-white/[0.04] border border-white/10 text-slate-300 text-xs font-mono">
-                {game.unityVersion}
-              </span>
-              <span className="px-2.5 py-1 rounded-md bg-white/[0.04] border border-white/10 text-slate-300 text-xs font-mono">
-                {game.renderPipeline} Pipeline
-              </span>
-              <span className="text-xs text-slate-400 flex items-center gap-1 ml-2 font-mono">
-                <Calendar className="w-3.5 h-3.5 text-purple-400" /> Released {game.releaseDate}
-              </span>
-            </div>
-
-            <h1 className="text-3xl sm:text-5xl font-black text-white tracking-tight uppercase mb-3 drop-shadow-md">
-              {game.title}
-            </h1>
-            <p className="text-base sm:text-lg text-slate-300 font-light leading-relaxed">
-              {game.tagline}
-            </p>
+        <div className="glass glass-strong absolute left-3 right-3 bottom-3 sm:left-5 sm:right-auto sm:bottom-5 sm:w-[min(520px,calc(100%-40px))] rounded-[24px] sm:rounded-[28px] p-5 sm:p-6">
+          <div className="flex flex-wrap items-center gap-2 text-[13px] font-semibold text-ink-2">
+            <StatusBadge status={game.status} />
+            <span>{game.genre?.join(', ')}</span>
           </div>
-
-          <div className="flex items-center gap-4 bg-[#020204]/80 p-4 rounded-xl border border-white/10 backdrop-blur-md">
-            <div className="text-center px-3">
-              <span className="block text-2xl font-black font-mono text-purple-400">{game.downloadsCount.toLocaleString()}</span>
-              <span className="text-[9px] uppercase tracking-widest font-mono text-slate-400">Downloads</span>
-            </div>
-            <div className="h-8 w-[1px] bg-white/10" />
-            <div className="text-center px-3">
-              <span className="block text-2xl font-black font-mono text-rose-400">
-                {game.likesCount}
-              </span>
-              <span className="text-[9px] uppercase tracking-widest font-mono text-slate-400">Likes</span>
-            </div>
+          <h1 className="mt-2 text-[30px] sm:text-[40px] font-extrabold leading-[1.02] tracking-[-0.035em]">{game.title}</h1>
+          <p className="mt-2 text-[15px] sm:text-[17px] text-ink-2">{game.tagline}</p>
+          <div className="mt-4 flex flex-wrap gap-2">
+            {playUrl && (
+              <a href={playUrl} target="_blank" rel="noopener noreferrer" className="pill pill-dark">
+                <Globe className="w-4 h-4" /> Play in browser
+              </a>
+            )}
+            {game.builds?.length > 0 && (
+              <a href="#downloads" className={`pill ${playUrl ? 'pill-light' : 'pill-dark'}`}>
+                <Download className="w-4 h-4" /> Download
+              </a>
+            )}
+            {trailerUrl && (
+              <a href="#trailer" className="pill pill-light">
+                <Play className="w-4 h-4 fill-current" /> Trailer
+              </a>
+            )}
           </div>
         </div>
-      </div>
+      </section>
 
-      {/* Main Grid: Media Gallery & Downloads */}
-      <div className="grid grid-cols-1 lg:grid-cols-3 gap-8 mb-12">
-        
-        {/* Left Column (2 Cols): Trailer & Screenshots Gallery */}
-        <div className="lg:col-span-2 space-y-8">
-          
-          {/* Gameplay Trailer Section */}
-          {game.trailerUrl && (
-            <div className="bg-white/[0.02] border border-white/10 rounded-2xl overflow-hidden p-5 shadow-xl backdrop-blur-md">
-              <h2 className="text-xs font-mono uppercase tracking-widest text-white mb-3 flex items-center gap-2">
-                <Play className="w-4 h-4 text-purple-400 fill-purple-400" />
-                Embedded Gameplay Trailer
-              </h2>
-              <div className="relative aspect-video w-full rounded-xl overflow-hidden bg-black border border-white/10">
+      <div className="mt-6 grid gap-6 lg:grid-cols-[1fr_360px] items-start">
+        {/* Main column */}
+        <div className="space-y-6 min-w-0">
+          {/* Facts on phones sit right under the hero */}
+          <FactTiles facts={facts} className="lg:hidden" />
+
+          {overview && (
+            <section className="glass rounded-[28px] p-5 sm:p-7">
+              <h2 className="text-[22px] font-bold tracking-tight">About this game</h2>
+              <p className="mt-2 whitespace-pre-line text-[16px] leading-[1.6] text-ink max-w-[68ch]">{overview}</p>
+            </section>
+          )}
+
+          {game.technicalHighlights?.length > 0 && (
+            <section className="glass rounded-[28px] p-5 sm:p-7">
+              <h2 className="text-[22px] font-bold tracking-tight">What I built</h2>
+              <ul className="mt-3 space-y-2">
+                {game.technicalHighlights.map((h, i) => (
+                  <li key={i} className="flex items-start gap-3 rounded-2xl bg-white/70 px-4 py-3 text-[16px]">
+                    <Check className="mt-0.5 w-5 h-5 shrink-0 text-accent" strokeWidth={2.6} />
+                    <span>{h}</span>
+                  </li>
+                ))}
+              </ul>
+            </section>
+          )}
+
+          {gallery.length > 0 && (
+            <section aria-label="Screenshots">
+              <h2 className="px-1 text-[22px] font-bold tracking-tight">Screenshots</h2>
+              <div className="no-scrollbar mt-3 -mx-4 sm:mx-0 flex gap-3 overflow-x-auto px-4 sm:px-0 snap-x snap-mandatory">
+                {gallery.map((src, i) => (
+                  <button
+                    key={i}
+                    onClick={() => setLightboxIndex(i)}
+                    className="snap-start shrink-0 basis-[84%] sm:basis-[62%] aspect-video overflow-hidden rounded-[22px] bg-white/60"
+                    aria-label={`Open screenshot ${i + 1}`}
+                  >
+                    <img src={src} alt="" loading="lazy" className="h-full w-full object-cover" />
+                  </button>
+                ))}
+              </div>
+            </section>
+          )}
+
+          {trailerUrl && (
+            <section id="trailer" className="glass rounded-[28px] p-3 sm:p-4 scroll-mt-24">
+              <h2 className="px-2 pt-1 pb-3 text-[22px] font-bold tracking-tight">Trailer</h2>
+              <div className="aspect-video overflow-hidden rounded-[20px] bg-black">
                 <iframe
-                  src={game.trailerUrl}
-                  title={`${game.title} Trailer`}
-                  className="w-full h-full border-0"
+                  src={trailerUrl}
+                  title={`${game.title} trailer`}
+                  className="h-full w-full border-0"
                   allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture"
                   allowFullScreen
                 />
               </div>
-            </div>
+            </section>
           )}
-
-          {/* Screenshot Lightbox Gallery */}
-          <div className="bg-white/[0.02] border border-white/10 rounded-2xl p-5 shadow-xl backdrop-blur-md">
-            <div className="flex items-center justify-between mb-4">
-              <h2 className="text-xs font-mono uppercase tracking-widest text-white flex items-center gap-2">
-                <Sparkles className="w-4 h-4 text-purple-400" />
-                In-Game Screenshot Gallery
-              </h2>
-              <span className="text-[11px] font-mono text-slate-400">Click any image to enlarge</span>
-            </div>
-
-            {/* Main Active Screenshot */}
-            <div 
-              onClick={() => setLightboxOpen(true)}
-              className="relative aspect-video w-full rounded-xl overflow-hidden bg-black border border-white/10 cursor-pointer group mb-4 shadow-inner"
-            >
-              <img
-                src={selectedScreenshot}
-                alt={`${game.title} screenshot`}
-                className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-300"
-              />
-              <div className="absolute inset-0 bg-[#020204]/50 opacity-0 group-hover:opacity-100 transition-opacity flex items-center justify-center">
-                <span className="px-4 py-2 rounded-xl bg-[#020204]/90 text-purple-300 font-mono text-xs border border-purple-500/40">
-                  🔍 View Fullscreen
-                </span>
-              </div>
-            </div>
-
-            {/* Thumbnails Row */}
-            <div className="grid grid-cols-2 sm:grid-cols-4 gap-2 sm:gap-3">
-              {(game.screenshots || []).map((imgUrl, idx) => (
-                <button
-                  key={idx}
-                  onClick={() => setSelectedScreenshot(imgUrl)}
-                  className={`relative aspect-video rounded-xl overflow-hidden border-2 transition-all cursor-pointer ${
-                    selectedScreenshot === imgUrl
-                      ? 'border-purple-400 ring-2 ring-purple-500/30 opacity-100'
-                      : 'border-white/10 opacity-60 hover:opacity-100'
-                  }`}
-                >
-                  <img src={imgUrl} alt={`Thumbnail ${idx + 1}`} className="w-full h-full object-cover" />
-                </button>
-              ))}
-            </div>
-          </div>
-
-          {/* Deep Overview & Tech Architecture */}
-          <div className="bg-white/[0.02] border border-white/10 rounded-2xl p-6 shadow-xl backdrop-blur-md">
-            <h2 className="text-xs font-mono uppercase tracking-widest text-white mb-4 flex items-center gap-2">
-              <FileCode className="w-4 h-4 text-purple-400" />
-              Project Overview & Architecture
-            </h2>
-            
-            <div className="text-slate-300 text-sm leading-relaxed whitespace-pre-line font-light mb-6">
-              {game.detailedOverview}
-            </div>
-
-            {/* Technical Highlights Bullets */}
-            {game.technicalHighlights && game.technicalHighlights.length > 0 && (
-              <div className="mt-6 pt-6 border-t border-white/10">
-                <h3 className="text-[10px] font-mono uppercase tracking-widest text-purple-400 mb-3 flex items-center gap-2">
-                  <Terminal className="w-4 h-4" /> Unity Engineering Highlights
-                </h3>
-                <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
-                  {game.technicalHighlights.map((highlight, idx) => (
-                    <div key={idx} className="flex items-center gap-2 bg-[#020204] p-3 rounded-xl border border-white/10 text-xs font-mono text-slate-200">
-                      <CheckCircle className="w-4 h-4 text-emerald-400 shrink-0" />
-                      <span>{highlight}</span>
-                    </div>
-                  ))}
-                </div>
-              </div>
-            )}
-          </div>
-
         </div>
 
-        {/* Right Column (1 Col): Download Center & System Requirements */}
-        <div className="space-y-8">
-          
-          {/* DOWNLOAD CENTER */}
-          <div className="bg-white/[0.02] border border-white/10 rounded-2xl p-6 shadow-xl relative overflow-hidden backdrop-blur-md">
-            <div className="absolute top-0 right-0 w-32 h-32 bg-purple-500/10 rounded-full blur-2xl pointer-events-none" />
-            
-            <h2 className="text-sm font-mono uppercase tracking-widest font-extrabold text-white mb-1 flex items-center gap-2">
-              <Download className="w-5 h-5 text-purple-400" />
-              Download Center
-            </h2>
-            <p className="text-xs text-slate-400 mb-6 font-light">
-              Select your platform build file to begin immediate download.
-            </p>
+        {/* Sidebar */}
+        <aside className="space-y-6 lg:sticky lg:top-24">
+          <FactTiles facts={facts} className="hidden lg:grid" />
 
-            {/* Notification alert */}
-            {downloadSuccessMessage && (
-              <div className="p-3 mb-4 rounded-xl bg-emerald-500/10 border border-emerald-500/40 text-emerald-300 text-xs font-mono flex items-center gap-2 animate-fadeIn">
-                <Check className="w-4 h-4 text-emerald-400 shrink-0" />
-                <span>{downloadSuccessMessage}</span>
-              </div>
-            )}
-
-            {/* Build Cards List */}
-            <div className="space-y-3">
-              {game.builds && game.builds.length > 0 ? (
-                game.builds.map((build) => (
-                  <div
-                    key={build.id}
-                    className="p-4 rounded-xl bg-[#020204] border border-white/10 hover:border-purple-500/40 transition-all flex flex-col justify-between gap-3 group"
-                  >
-                    <div>
-                      <div className="flex items-center justify-between gap-2 mb-1">
-                        <span className="text-xs font-mono uppercase font-bold text-white group-hover:text-purple-400 transition-colors truncate">
-                          {build.title}
-                        </span>
-                        <span className="px-2 py-0.5 rounded text-[9px] font-mono font-bold uppercase bg-purple-500/10 text-purple-300 border border-purple-500/30 shrink-0">
-                          {build.platform}
-                        </span>
-                      </div>
-                      
-                      <div className="flex flex-wrap items-center gap-x-2 gap-y-1 text-[11px] text-slate-400 font-mono break-all">
-                        <span className="text-slate-300 font-semibold">{build.fileName}</span>
-                        <span>•</span>
-                        <span className="text-purple-300 font-bold">{build.fileSize}</span>
-                        <span>•</span>
-                        <span>v{build.version}</span>
-                      </div>
-                    </div>
-
-                    <button
-                      onClick={() => handleDownload(build)}
-                      disabled={downloadingBuildId === build.id}
-                      className="w-full py-2.5 px-4 rounded-xl bg-gradient-to-r from-purple-500 to-violet-600 hover:from-purple-400 hover:to-violet-500 text-slate-950 font-extrabold text-[11px] uppercase tracking-wider shadow-[0_0_15px_rgba(168,85,247,0.35)] transition-all flex items-center justify-center gap-2 cursor-pointer disabled:opacity-50"
-                    >
-                      {downloadingBuildId === build.id ? (
-                        <>
-                          <div className="w-3.5 h-3.5 border-2 border-slate-950 border-t-transparent rounded-full animate-spin" />
-                          <span>Preparing Download...</span>
-                        </>
-                      ) : (
-                        <>
-                          <Download className="w-4 h-4 text-slate-950" />
-                          <span>Download Build File</span>
-                        </>
-                      )}
-                    </button>
-                  </div>
-                ))
-              ) : (
-                <div className="p-4 rounded-xl bg-[#020204] border border-white/10 text-center text-xs text-slate-400 font-mono">
-                  No build files currently uploaded for this project.
+          {(game.builds?.length > 0 || playUrl) && (
+            <section id="downloads" className="glass rounded-[28px] p-5 scroll-mt-24">
+              <h2 className="text-[20px] font-bold tracking-tight">Play it</h2>
+              {notice && (
+                <div
+                  role="status"
+                  className={`mt-3 rounded-2xl px-4 py-3 text-[14px] ${
+                    notice.tone === 'ok' ? 'bg-[#e3f7ec] text-[#1c7a47]' : 'bg-[#fff2db] text-[#8a5300]'
+                  }`}
+                >
+                  {notice.text}
                 </div>
               )}
-            </div>
-
-            <div className="mt-4 pt-4 border-t border-white/10 text-[10px] font-mono text-slate-400 flex items-center justify-between">
-              <span className="flex items-center gap-1">
-                <ShieldCheck className="w-3.5 h-3.5 text-emerald-400" /> Safe & Virus-Scanned
-              </span>
-              <span>Unity LTS Compiled</span>
-            </div>
-          </div>
-
-          {/* System Requirements Table */}
-          {game.minRequirements && (
-            <div className="bg-white/[0.02] border border-white/10 rounded-2xl p-6 shadow-xl backdrop-blur-md">
-              <h2 className="text-xs font-mono uppercase tracking-widest text-white mb-4 flex items-center gap-2">
-                <HardDrive className="w-4 h-4 text-purple-400" />
-                System Requirements
-              </h2>
-              
-              <div className="space-y-3 text-xs font-mono">
-                <div className="flex justify-between py-1.5 border-b border-white/10">
-                  <span className="text-slate-400">OS</span>
-                  <span className="text-slate-200 text-right">{game.minRequirements.os}</span>
-                </div>
-                <div className="flex justify-between py-1.5 border-b border-white/10">
-                  <span className="text-slate-400">Processor</span>
-                  <span className="text-slate-200 text-right">{game.minRequirements.processor}</span>
-                </div>
-                <div className="flex justify-between py-1.5 border-b border-white/10">
-                  <span className="text-slate-400">Memory</span>
-                  <span className="text-slate-200 text-right">{game.minRequirements.memory}</span>
-                </div>
-                <div className="flex justify-between py-1.5 border-b border-white/10">
-                  <span className="text-slate-400">Graphics</span>
-                  <span className="text-slate-200 text-right">{game.minRequirements.graphics}</span>
-                </div>
-                {game.minRequirements.directX && (
-                  <div className="flex justify-between py-1.5 border-b border-white/10">
-                    <span className="text-slate-400">DirectX</span>
-                    <span className="text-slate-200 text-right">{game.minRequirements.directX}</span>
-                  </div>
+              <div className="mt-3 space-y-2">
+                {playUrl && (
+                  <a href={playUrl} target="_blank" rel="noopener noreferrer" className="flex items-center gap-3 rounded-[20px] bg-white/75 p-3 hover:bg-white">
+                    <span className="grid h-11 w-11 place-items-center rounded-[14px] bg-white"><Globe className="w-5 h-5" /></span>
+                    <span className="flex-1 font-semibold">Play in browser</span>
+                    <span className="pill pill-dark pill-sm">Play</span>
+                  </a>
                 )}
-                <div className="flex justify-between py-1.5">
-                  <span className="text-slate-400">Storage Space</span>
-                  <span className="text-slate-200 text-right">{game.minRequirements.storage}</span>
-                </div>
-              </div>
-            </div>
-          )}
-
-          {/* Devlogs & Patch Notes */}
-          {game.devlogs && game.devlogs.length > 0 && (
-            <div className="bg-white/[0.02] border border-white/10 rounded-2xl p-6 shadow-xl backdrop-blur-md">
-              <h2 className="text-xs font-mono uppercase tracking-widest text-white mb-4 flex items-center gap-2">
-                <Calendar className="w-4 h-4 text-purple-400" />
-                Devlog & Update History
-              </h2>
-
-              <div className="space-y-4">
-                {game.devlogs.map((log) => (
-                  <div key={log.id} className="p-3.5 rounded-xl bg-[#020204] border border-white/10">
-                    <div className="flex items-center justify-between mb-1">
-                      <span className="text-xs font-bold text-white uppercase tracking-wider">{log.title}</span>
-                      <span className="text-[10px] text-purple-400 font-mono font-semibold">v{log.version}</span>
+                {game.builds?.map((b) => (
+                  <div key={b.id} className="flex items-center gap-3 rounded-[20px] bg-white/75 p-3">
+                    <span className="grid h-11 w-11 shrink-0 place-items-center rounded-[14px] bg-white">
+                      <PlatformIcon platform={b.platform} className="w-5 h-5" />
+                    </span>
+                    <div className="min-w-0 flex-1">
+                      <div className="font-semibold">{PLATFORM_NAME[b.platform] ?? b.platform}</div>
+                      <div className="truncate text-[13px] text-ink-2">
+                        {[b.version && `v${b.version}`, b.fileSize].filter(Boolean).join(' · ')}
+                      </div>
                     </div>
-                    <span className="block text-[10px] font-mono text-slate-400 mb-2">{log.date}</span>
-                    <p className="text-xs text-slate-300 leading-relaxed font-light mb-2">{log.content}</p>
-                    {log.changes && (
-                      <ul className="list-disc list-inside text-[11px] font-mono text-slate-400 space-y-0.5">
-                        {log.changes.map((c, i) => (
-                          <li key={i}>{c}</li>
-                        ))}
-                      </ul>
-                    )}
+                    <button onClick={() => handleDownload(b)} className="pill pill-dark pill-sm">Download</button>
                   </div>
                 ))}
               </div>
-            </div>
+            </section>
           )}
 
-        </div>
+          {sourceUrl && (
+            <a href={sourceUrl} target="_blank" rel="noopener noreferrer" className="glass flex items-center gap-3 rounded-[24px] p-4 hover:bg-white/80">
+              <span className="grid h-11 w-11 place-items-center rounded-[14px] bg-white"><Code2 className="w-5 h-5" /></span>
+              <span className="flex-1 font-semibold">Source code</span>
+              <ChevronRight className="w-5 h-5 text-ink-3" />
+            </a>
+          )}
 
+          {game.minRequirements && (
+            <section className="glass rounded-[28px] p-5">
+              <h2 className="text-[20px] font-bold tracking-tight">Minimum requirements</h2>
+              <dl className="mt-3 divide-y divide-black/5 text-[15px]">
+                {[
+                  ['OS', game.minRequirements.os],
+                  ['Processor', game.minRequirements.processor],
+                  ['Memory', game.minRequirements.memory],
+                  ['Graphics', game.minRequirements.graphics],
+                  ['DirectX', game.minRequirements.directX],
+                  ['Storage', game.minRequirements.storage]
+                ].filter(([, v]) => v).map(([k, v]) => (
+                  <div key={k} className="flex justify-between gap-4 py-2">
+                    <dt className="text-ink-2">{k}</dt>
+                    <dd className="text-right font-medium">{v}</dd>
+                  </div>
+                ))}
+              </dl>
+            </section>
+          )}
+        </aside>
       </div>
 
-      {/* Lightbox Modal for Screenshots */}
-      {lightboxOpen && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-[#020204]/95 backdrop-blur-xl animate-fadeIn">
-          <div className="relative max-w-5xl w-full max-h-[90vh] flex flex-col items-center">
-            <button
-              onClick={() => setLightboxOpen(false)}
-              className="absolute -top-10 right-0 p-2 text-slate-400 hover:text-white cursor-pointer"
-            >
-              <X className="w-6 h-6" />
-            </button>
-            <img
-              src={selectedScreenshot}
-              alt="Fullscreen screenshot"
-              className="w-full max-h-[80vh] object-contain rounded-2xl border border-white/10 shadow-2xl"
-            />
-          </div>
+      {/* Lightbox */}
+      {lightboxIndex !== null && (
+        <div
+          className="fixed inset-0 z-50 flex items-center justify-center bg-[rgba(10,10,20,.82)] p-4 animate-fadeIn"
+          onClick={() => setLightboxIndex(null)}
+          role="dialog"
+          aria-modal="true"
+          aria-label="Screenshot viewer"
+        >
+          <img
+            src={gallery[lightboxIndex]}
+            alt={`Screenshot ${lightboxIndex + 1} of ${gallery.length}`}
+            className="max-h-[86vh] w-auto max-w-full rounded-[22px] object-contain"
+            onClick={(e) => e.stopPropagation()}
+          />
+          <button className="glass round absolute right-4 top-4" aria-label="Close" onClick={() => setLightboxIndex(null)}>
+            <X className="w-5 h-5" />
+          </button>
+          {gallery.length > 1 && (
+            <>
+              <button
+                className="glass round absolute left-4 top-1/2 -translate-y-1/2"
+                aria-label="Previous screenshot"
+                onClick={(e) => { e.stopPropagation(); setLightboxIndex((lightboxIndex - 1 + gallery.length) % gallery.length); }}
+              >
+                <ChevronLeft className="w-5 h-5" />
+              </button>
+              <button
+                className="glass round absolute right-4 top-1/2 -translate-y-1/2"
+                aria-label="Next screenshot"
+                onClick={(e) => { e.stopPropagation(); setLightboxIndex((lightboxIndex + 1) % gallery.length); }}
+              >
+                <ChevronRight className="w-5 h-5" />
+              </button>
+            </>
+          )}
         </div>
       )}
-
     </div>
   );
 };
+
+const FactTiles: React.FC<{ facts: { k: string; v: string; sub?: string }[]; className?: string }> = ({ facts, className = '' }) => (
+  <div className={`grid grid-cols-2 gap-3 ${className}`}>
+    {facts.map((f) => (
+      <div key={f.k} className="glass rounded-[22px] p-4 min-h-[96px] flex flex-col justify-between">
+        <div className="text-[13px] font-semibold text-ink-3">{f.k}</div>
+        <div>
+          <div className="text-[17px] font-bold leading-snug">{f.v}</div>
+          {f.sub && <div className="text-[13px] font-semibold text-ink-3">{f.sub}</div>}
+        </div>
+      </div>
+    ))}
+  </div>
+);
