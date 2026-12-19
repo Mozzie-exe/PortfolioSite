@@ -1,0 +1,260 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Concept B: Liquid Glass</title>
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter:opsz,wght@14..32,400..800&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --bg: #F4F5F8; --ink: #111114; --ink-2: #55555E; --ink-3: #85858F;
+    --glass: rgba(255,255,255,.62); --glass-strong: rgba(255,255,255,.8);
+    --glass-edge: rgba(255,255,255,.75); --glass-shadow: 0 8px 32px rgba(20,20,40,.12), 0 1px 0 rgba(255,255,255,.9) inset;
+    --accent: #6D4AFF;
+  }
+  * { box-sizing: border-box; margin: 0; }
+  body { background: var(--bg); color: var(--ink); font: 17px/1.5 Inter, -apple-system, system-ui, sans-serif; -webkit-font-smoothing: antialiased; letter-spacing: -0.011em; min-height: 100vh; overflow-x: hidden; }
+  img { display: block; width: 100%; height: 100%; object-fit: cover; }
+  button { font: inherit; border: 0; cursor: pointer; color: inherit; }
+  :focus-visible { outline: 3px solid color-mix(in srgb, var(--accent) 60%, transparent); outline-offset: 3px; }
+
+  /* Ambient color taken from the featured game's cover */
+  .ambient { position: fixed; inset: 0; z-index: -1; overflow: hidden; }
+  .ambient i { position: absolute; border-radius: 50%; filter: blur(90px); opacity: .55; }
+  .ambient i:nth-child(1) { width: 620px; height: 620px; left: -160px; top: -200px; background: #B79BFF; }
+  .ambient i:nth-child(2) { width: 520px; height: 520px; right: -140px; top: 120px; background: #FFB3C1; }
+  .ambient i:nth-child(3) { width: 600px; height: 600px; left: 30%; top: 900px; background: #9FD8FF; opacity: .4; }
+
+  .glass { background: var(--glass); backdrop-filter: blur(24px) saturate(170%); -webkit-backdrop-filter: blur(24px) saturate(170%);
+    border: 1px solid var(--glass-edge); box-shadow: var(--glass-shadow); }
+
+  /* Floating capsule nav */
+  .nav { position: sticky; top: 16px; z-index: 20; display: flex; justify-content: center; padding: 0 16px; }
+  .nav .bar { display: flex; align-items: center; gap: 4px; padding: 6px; border-radius: 999px; }
+  .brand { display: flex; align-items: center; gap: 10px; padding: 0 14px 0 6px; font-weight: 700; }
+  .brand .dot { width: 32px; height: 32px; border-radius: 50%; overflow: hidden; }
+  .nav .bar button { padding: 9px 16px; border-radius: 999px; font-size: 15px; font-weight: 500; background: none; }
+  .nav .bar button.on { background: rgba(255,255,255,.95); box-shadow: 0 1px 4px rgba(0,0,0,.08); font-weight: 600; }
+  .nav .bar .cta { background: var(--ink); color: #fff; font-weight: 600; }
+
+  main { max-width: 1240px; margin: 0 auto; padding: 32px 24px 140px; }
+
+  .intro { display: flex; align-items: end; justify-content: space-between; gap: 24px; margin: 32px 4px 24px; }
+  .intro h1 { font-size: clamp(36px, 5vw, 64px); line-height: 1.02; font-weight: 800; letter-spacing: -0.035em; max-width: 14ch; }
+  .intro p { color: var(--ink-2); max-width: 36ch; font-size: 17px; }
+
+  /* Hero: cover with a floating glass panel */
+  .hero { position: relative; border-radius: 36px; overflow: hidden; height: 560px; box-shadow: 0 30px 60px -20px rgba(80,40,140,.35); }
+  .hero > img { position: absolute; inset: 0; }
+  .hero .panel { position: absolute; left: 20px; bottom: 20px; width: min(460px, calc(100% - 40px)); border-radius: 28px; padding: 22px 24px; }
+  .hero .panel .tag { display: inline-flex; align-items: center; gap: 6px; font-size: 13px; font-weight: 600; color: var(--ink-2); }
+  .hero .panel .tag b { width: 7px; height: 7px; border-radius: 50%; background: #2BB673; }
+  .hero h2 { font-size: 36px; line-height: 1.05; font-weight: 800; letter-spacing: -0.03em; margin: 6px 0 6px; }
+  .hero .panel p { color: var(--ink-2); font-size: 16px; }
+  .row-btns { display: flex; gap: 10px; margin-top: 18px; flex-wrap: wrap; }
+  .pill { display: inline-flex; align-items: center; gap: 8px; padding: 12px 20px; border-radius: 999px; font-weight: 600; font-size: 15px; }
+  .pill.dark { background: var(--ink); color: #fff; }
+  .pill.light { background: rgba(255,255,255,.9); box-shadow: 0 1px 3px rgba(0,0,0,.08); }
+  .pill svg { width: 16px; height: 16px; }
+  .hero .stat-orbs { position: absolute; right: 20px; top: 20px; display: flex; gap: 10px; }
+  .orb { border-radius: 20px; padding: 10px 16px; text-align: center; }
+  .orb .v { font-weight: 700; font-size: 18px; }
+  .orb .k { font-size: 12px; color: var(--ink-2); }
+
+  /* Filter chips */
+  .filters { display: flex; align-items: center; gap: 10px; margin: 48px 4px 20px; flex-wrap: wrap; }
+  .filters h3 { font-size: 26px; font-weight: 750; letter-spacing: -0.02em; margin-right: auto; }
+  .chip { padding: 9px 16px; border-radius: 999px; font-size: 15px; font-weight: 500; }
+  .chip.on { background: var(--ink); color: #fff; border-color: var(--ink); }
+  .round { width: 42px; height: 42px; border-radius: 50%; display: grid; place-items: center; }
+  .round svg { width: 18px; height: 18px; }
+
+  /* Game cards with glass captions */
+  .grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 20px; }
+  .card { position: relative; border-radius: 30px; overflow: hidden; aspect-ratio: 4/5; cursor: pointer; box-shadow: 0 20px 40px -24px rgba(30,20,60,.4); transition: transform .3s cubic-bezier(.2,.8,.2,1); }
+  .card:hover { transform: translateY(-4px); }
+  .card > img { position: absolute; inset: 0; }
+  .card .cap { position: absolute; left: 12px; right: 12px; bottom: 12px; border-radius: 22px; padding: 14px 16px; background: var(--glass-strong); }
+  .card .cap .t { font-weight: 700; font-size: 19px; letter-spacing: -0.02em; }
+  .card .cap .s { color: var(--ink-2); font-size: 14px; margin-top: 2px; }
+  .card .cap .foot { display: flex; align-items: center; justify-content: space-between; margin-top: 10px; }
+  .plats { display: flex; gap: 8px; color: var(--ink-2); }
+  .plats svg { width: 16px; height: 16px; }
+  .badge { position: absolute; top: 14px; left: 14px; padding: 6px 12px; border-radius: 999px; font-size: 13px; font-weight: 600; }
+  .dl { font-size: 13px; color: var(--ink-2); font-weight: 500; }
+  .card.wide { grid-column: span 2; aspect-ratio: auto; }
+
+  /* About strip */
+  .about { margin-top: 48px; border-radius: 32px; padding: 28px; display: grid; grid-template-columns: auto 1fr auto; gap: 24px; align-items: center; }
+  .about .face { width: 84px; height: 84px; border-radius: 50%; background: linear-gradient(135deg,#6D4AFF,#FF7AA8); color: #fff; display: grid; place-items: center; font-size: 34px; font-weight: 800; }
+  .about h3 { font-size: 22px; font-weight: 750; }
+  .about p { color: var(--ink-2); max-width: 60ch; margin-top: 4px; font-size: 16px; }
+
+  /* Mobile floating tab bar */
+  .tabbar { display: none; }
+
+  /* Detail view */
+  .detail-view { display: none; }
+  body.detail main, body.detail .nav, body.detail .tabbar { display: none !important; }
+  body.detail .detail-view { display: block; }
+  .dv-hero { position: relative; height: 44vh; min-height: 320px; }
+  .dv-hero img { position: absolute; inset: 0; }
+  .dv-top { position: absolute; top: 56px; left: 16px; right: 16px; display: flex; justify-content: space-between; }
+  .dv-body { position: relative; margin-top: -48px; border-radius: 32px 32px 0 0; background: var(--bg); padding: 24px 20px 140px; }
+  .dv-body h2 { font-size: 32px; font-weight: 800; letter-spacing: -0.03em; }
+  .dv-body .sub { color: var(--ink-2); }
+  .seg { display: flex; padding: 4px; border-radius: 999px; margin: 20px 0; }
+  .seg button { flex: 1; padding: 9px 0; border-radius: 999px; background: none; font-size: 15px; font-weight: 500; }
+  .seg button.on { background: #fff; box-shadow: 0 2px 8px rgba(0,0,0,.08); font-weight: 600; }
+  .build { display: flex; align-items: center; gap: 14px; padding: 14px; border-radius: 22px; margin-bottom: 10px; }
+  .build .pi { width: 44px; height: 44px; border-radius: 14px; background: #fff; display: grid; place-items: center; }
+  .build .pi svg { width: 22px; height: 22px; }
+  .build .grow { flex: 1; }
+  .build .grow div:last-child { color: var(--ink-2); font-size: 14px; }
+  .specs { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-top: 18px; }
+  .specs div { border-radius: 20px; padding: 12px 14px; }
+  .specs .k { font-size: 13px; color: var(--ink-2); }
+  .specs .v { font-weight: 650; }
+
+  @media (max-width: 980px) { .grid { grid-template-columns: repeat(2, 1fr); } .card.wide { grid-column: span 2; } }
+  @media (max-width: 720px) {
+    body { font-size: 16px; }
+    .nav { display: none; }
+    main { padding: 56px 16px 140px; }
+    .intro { flex-direction: column; align-items: flex-start; margin-top: 8px; gap: 10px; }
+    .intro h1 { font-size: 40px; }
+    .hero { height: 520px; border-radius: 30px; }
+    .hero .panel { left: 10px; right: 10px; bottom: 10px; width: auto; border-radius: 24px; padding: 18px; }
+    .hero h2 { font-size: 30px; }
+    .hero .long { display: none; }
+    .hero .stat-orbs { right: 12px; top: 12px; }
+    .filters { margin-top: 32px; overflow-x: auto; flex-wrap: nowrap; padding-bottom: 6px; }
+    .filters h3 { width: 100%; flex: none; }
+    .filters { flex-wrap: wrap; }
+    .grid { grid-template-columns: 1fr; gap: 16px; }
+    .card.wide { grid-column: auto; }
+    .about { grid-template-columns: 1fr; text-align: left; padding: 22px; }
+    .tabbar { display: flex; position: fixed; left: 16px; right: 16px; bottom: 26px; z-index: 30; gap: 10px; }
+    .tabbar .bar { flex: 1; display: flex; padding: 6px; border-radius: 999px; }
+    .tabbar .bar button { flex: 1; display: flex; flex-direction: column; align-items: center; gap: 1px; padding: 6px 0; border-radius: 999px; background: none; font-size: 11px; font-weight: 600; color: var(--ink-2); }
+    .tabbar .bar button.on { background: rgba(255,255,255,.95); color: var(--accent); box-shadow: 0 1px 4px rgba(0,0,0,.08); }
+    .tabbar svg { width: 24px; height: 24px; }
+    .tabbar .round { width: 60px; height: 60px; flex: none; }
+  }
+  @media (prefers-reduced-motion: reduce) { * { transition: none !important; } }
+</style>
+</head>
+<body>
+<div class="ambient" aria-hidden="true"><i></i><i></i><i></i></div>
+
+<header class="nav">
+  <div class="bar glass">
+    <div class="brand"><span class="dot" id="brandDot"></span>Mozzie</div>
+    <button class="on">Games</button><button>Devlog</button><button>About</button><button class="cta">Contact</button>
+  </div>
+</header>
+
+<main>
+  <section class="intro">
+    <h1>Games I build in Unity</h1>
+    <p>Kerem Güvenli, gameplay engineer. Download PC and mobile builds, read devlogs and see how each game was made.</p>
+  </section>
+
+  <article class="hero" id="hero"></article>
+
+  <div class="filters">
+    <h3>Projects</h3>
+    <button class="chip on">All</button>
+    <button class="chip glass">Released</button>
+    <button class="chip glass">Demo</button>
+    <button class="chip glass">Early access</button>
+    <button class="round glass" aria-label="Search"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg></button>
+  </div>
+  <div class="grid" id="grid"></div>
+
+  <section class="about glass">
+    <div class="face">K</div>
+    <div>
+      <h3>Hi, I’m Kerem</h3>
+      <p>I make Unity games for PC and mobile and care most about game feel, clean C# and shaders that hit their frame budget.</p>
+    </div>
+    <div class="row-btns" style="margin:0"><button class="pill dark">Send an email</button><button class="pill light">Résumé</button></div>
+  </section>
+</main>
+
+<nav class="tabbar" aria-label="Tabs">
+  <div class="bar glass">
+    <button class="on"><svg viewBox="0 0 24 24" fill="currentColor"><path d="M7 7h10a5 5 0 0 1 4.9 6l-.8 4a2.6 2.6 0 0 1-4.4 1.3L14.4 16H9.6l-2.3 2.3A2.6 2.6 0 0 1 2.9 17l-.8-4A5 5 0 0 1 7 7zm1 3v1.5H6.5v2H8V15h2v-1.5h1.5v-2H10V10zm8.5 1a1.2 1.2 0 1 0 0 2.4 1.2 1.2 0 0 0 0-2.4z"/></svg>Games</button>
+    <button><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M5 4h11l3 3v13H5z"/><path d="M9 10h6M9 14h6"/></svg>Devlog</button>
+    <button><svg viewBox="0 0 24 24" fill="currentColor"><circle cx="12" cy="8" r="4.5"/><path d="M3.5 20.5c0-4 3.8-6.5 8.5-6.5s8.5 2.5 8.5 6.5z"/></svg>About</button>
+  </div>
+  <button class="round glass" aria-label="Search"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" style="width:22px;height:22px"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg></button>
+</nav>
+
+<section class="detail-view" id="detail"></section>
+
+<script src="shared.js"></script>
+<script>
+  const f = GAMES[0];
+  const plats = g => `<span class="plats">${g.platforms.map(p => `<span title="${PLATFORM_NAME[p]}">${ICONS[p]}</span>`).join('')}</span>`;
+  document.getElementById('brandDot').innerHTML = `<img src="${f.cover}" alt="">`;
+
+  document.getElementById('hero').innerHTML = `
+    <img src="${f.cover}" alt="">
+    <div class="stat-orbs">
+      <div class="orb glass"><div class="v">★ ${f.rating}</div><div class="k">rating</div></div>
+      <div class="orb glass"><div class="v">${fmt(f.downloads)}</div><div class="k">downloads</div></div>
+    </div>
+    <div class="panel glass">
+      <span class="tag"><b></b>${f.status} · ${f.unity} ${f.pipeline}</span>
+      <h2>${f.title}</h2>
+      <p>${f.tagline} <span class="long">${f.description}</span></p>
+      <div class="row-btns">
+        <button class="pill dark"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M12 4v11m0 0-4.5-4.5M12 15l4.5-4.5M5 20h14"/></svg>Download for Windows</button>
+        <button class="pill light"><svg viewBox="0 0 24 24" fill="currentColor"><path d="M7 4v16l13-8z"/></svg>Trailer</button>
+      </div>
+    </div>`;
+
+  const statusTint = { 'Released': '#E3F7EC;color:#1C7A47', 'Playable Demo': '#FFF2DB;color:#8A5300', 'Early Access': '#E9EDFF;color:#3B3FC9' };
+  document.getElementById('grid').innerHTML = GAMES.slice(1).map((g, i) => `
+    <article class="card" tabindex="0">
+      <img src="${g.cover}" alt="">
+      <span class="badge glass">${g.status}</span>
+      <div class="cap glass">
+        <div class="t">${g.title}</div>
+        <div class="s">${g.tagline}</div>
+        <div class="foot">${plats(g)}<span class="dl">${fmt(g.downloads)} downloads</span></div>
+      </div>
+    </article>`).join('');
+
+  document.getElementById('detail').innerHTML = `
+    <div class="dv-hero"><img src="${f.cover}" alt="">
+      <div class="dv-top">
+        <button class="round glass" aria-label="Back"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="m15 5-7 7 7 7"/></svg></button>
+        <div style="display:flex;gap:10px">
+          <button class="round glass" aria-label="Like"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M12 20s-7-4.4-7-10a4 4 0 0 1 7-2.6A4 4 0 0 1 19 10c0 5.6-7 10-7 10z"/></svg></button>
+          <button class="round glass" aria-label="Share"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M12 3v12M7 8l5-5 5 5M5 13v7h14v-7"/></svg></button>
+        </div>
+      </div>
+    </div>
+    <div class="dv-body">
+      <h2>${f.title}</h2>
+      <div class="sub">${f.genre.join(', ')} · ★ ${f.rating} · ${fmt(f.downloads)} downloads</div>
+      <div class="seg glass"><button>Overview</button><button class="on">Builds</button><button>Devlog</button></div>
+      ${f.platforms.map(p => `
+        <div class="build glass"><span class="pi">${ICONS[p]}</span>
+          <div class="grow"><div style="font-weight:650">${PLATFORM_NAME[p]}</div><div>v${f.version} · ${f.size}</div></div>
+          <button class="pill dark" style="padding:10px 16px">Get</button></div>`).join('')}
+      <div class="specs">
+        <div class="glass"><div class="k">Engine</div><div class="v">${f.unity}</div></div>
+        <div class="glass"><div class="k">Render pipeline</div><div class="v">${f.pipeline}</div></div>
+        <div class="glass"><div class="k">Minimum GPU</div><div class="v">GTX 1060</div></div>
+        <div class="glass"><div class="k">Released</div><div class="v">Aug 2026</div></div>
+      </div>
+    </div>`;
+
+  if (location.hash === '#detail') document.body.classList.add('detail');
+</script>
+</body>
+</html>

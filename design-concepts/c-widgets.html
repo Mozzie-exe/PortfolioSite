@@ -1,0 +1,259 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Concept C: Widgets</title>
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter:opsz,wght@14..32,400..800&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --wall: linear-gradient(160deg, #EEF2F8 0%, #E6EAF3 50%, #EFEAF4 100%);
+    --w: #FFFFFF; --ink: #15151A; --ink-2: #5E5E68; --ink-3: #8A8A94; --line: #ECECF0; --fill: #F1F2F5;
+    --blue: #0A6CFF; --green: #1F9D55; --r: 26px;
+  }
+  * { box-sizing: border-box; margin: 0; }
+  body { background: #EBEEF4 var(--wall); color: var(--ink); font: 17px/1.45 Inter, -apple-system, system-ui, sans-serif; -webkit-font-smoothing: antialiased; letter-spacing: -0.012em; min-height: 100vh; }
+  img { display: block; width: 100%; height: 100%; object-fit: cover; }
+  button { font: inherit; border: 0; cursor: pointer; }
+  :focus-visible { outline: 3px solid color-mix(in srgb, var(--blue) 55%, transparent); outline-offset: 3px; }
+
+  .wrap { max-width: 1180px; margin: 0 auto; padding: 28px 24px 120px; }
+  .top { display: flex; align-items: center; justify-content: space-between; margin-bottom: 22px; }
+  .clock { font-size: 15px; font-weight: 600; color: var(--ink-2); }
+  .top .links { display: flex; gap: 6px; }
+  .top .links button { background: rgba(255,255,255,.7); padding: 8px 14px; border-radius: 999px; font-size: 15px; font-weight: 500; color: var(--ink); }
+
+  /* Bento grid: widgets snap to a 4-column home-screen grid */
+  .bento { display: grid; grid-template-columns: repeat(4, 1fr); grid-auto-rows: 176px; gap: 18px; grid-auto-flow: dense; }
+  .wd { background: var(--w); border-radius: var(--r); padding: 18px; position: relative; overflow: hidden; box-shadow: 0 1px 2px rgba(20,20,40,.04), 0 8px 24px -12px rgba(20,20,40,.12); }
+  .s2x1 { grid-column: span 2; } .s2x2 { grid-column: span 2; grid-row: span 2; } .s1x2 { grid-row: span 2; }
+  .wd .label { font-size: 13px; font-weight: 600; color: var(--ink-3); display: flex; align-items: center; gap: 6px; }
+  .wd .label svg { width: 14px; height: 14px; }
+
+  .profile { display: flex; gap: 18px; align-items: center; }
+  .profile .face { width: 104px; height: 104px; border-radius: 50%; flex: none; background: linear-gradient(135deg,#0A6CFF,#8B5CF6); color: #fff; display: grid; place-items: center; font-weight: 800; font-size: 44px; }
+  .profile h1 { font-size: 28px; line-height: 1.1; font-weight: 800; letter-spacing: -0.03em; }
+  .profile p { color: var(--ink-2); font-size: 15px; margin-top: 4px; }
+  .open { display: inline-flex; align-items: center; gap: 6px; margin-top: 10px; font-size: 13px; font-weight: 600; color: var(--green); background: #E7F6EE; padding: 4px 10px; border-radius: 999px; }
+  .open i { width: 7px; height: 7px; border-radius: 50%; background: currentColor; }
+
+  .featured { padding: 0; color: #fff; cursor: pointer; }
+  .featured > img { position: absolute; inset: 0; }
+  .featured .shade { position: absolute; inset: 0; background: linear-gradient(to top, rgba(0,0,0,.65), transparent 55%); }
+  .featured .inner { position: absolute; left: 20px; right: 20px; bottom: 18px; display: flex; align-items: end; gap: 14px; }
+  .featured .ic { width: 56px; height: 56px; border-radius: 14px; overflow: hidden; border: 2px solid rgba(255,255,255,.7); flex: none; }
+  .featured .ic img { transform: scale(1.6); }
+  .featured h2 { font-size: 30px; line-height: 1; font-weight: 800; letter-spacing: -0.03em; }
+  .featured p { opacity: .9; font-size: 15px; margin-top: 4px; }
+  .featured .get { margin-left: auto; background: #fff; color: #000; font-weight: 700; font-size: 15px; padding: 9px 18px; border-radius: 999px; flex: none; }
+  .featured .flag { position: absolute; left: 16px; top: 16px; background: rgba(255,255,255,.88); color: var(--ink); font-size: 13px; font-weight: 600; padding: 5px 11px; border-radius: 999px; }
+
+  .num { font-size: 40px; font-weight: 800; letter-spacing: -0.03em; line-height: 1.05; margin-top: 8px; font-variant-numeric: tabular-nums; }
+  .num + div { color: var(--ink-2); font-size: 14px; }
+  .bars { position: absolute; left: 18px; right: 18px; bottom: 18px; display: flex; align-items: end; gap: 6px; height: 42px; }
+  .bars span { flex: 1; border-radius: 6px 6px 3px 3px; background: #DCE7FF; }
+  .bars span:first-child { background: var(--blue); }
+
+  .devlog .date { display: flex; align-items: baseline; gap: 6px; margin-top: 6px; }
+  .devlog .date b { font-size: 40px; font-weight: 800; letter-spacing: -0.03em; line-height: 1; color: #E5484D; }
+  .devlog .date span { font-weight: 600; color: var(--ink-2); }
+  .devlog h3 { font-size: 16px; font-weight: 650; margin-top: 10px; line-height: 1.3; }
+
+  .stack .chips { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 12px; }
+  .stack .chips span { background: var(--fill); padding: 5px 10px; border-radius: 10px; font-size: 14px; font-weight: 550; }
+
+  .builds-w .plist { display: grid; grid-template-columns: repeat(5, 1fr); gap: 8px; margin-top: 14px; }
+  .builds-w .plist div { background: var(--fill); border-radius: 16px; padding: 12px 6px; text-align: center; font-size: 13px; font-weight: 600; color: var(--ink-2); }
+  .builds-w .plist svg { width: 24px; height: 24px; display: block; margin: 0 auto 6px; color: var(--ink); }
+  .builds-w .plist b { display: block; font-size: 18px; color: var(--ink); }
+  .contact { background: var(--blue); color: #fff; display: flex; flex-direction: column; justify-content: space-between; cursor: pointer; }
+  .contact svg { width: 34px; height: 34px; }
+  .contact h3 { font-size: 22px; font-weight: 750; letter-spacing: -0.02em; line-height: 1.15; }
+  .contact p { opacity: .85; font-size: 14px; }
+
+  /* Game widgets */
+  .section-head { display: flex; align-items: center; justify-content: space-between; margin: 40px 4px 14px; gap: 12px; flex-wrap: wrap; }
+  .section-head h2 { font-size: 26px; font-weight: 800; letter-spacing: -0.025em; }
+  .seg { display: inline-flex; background: rgba(255,255,255,.65); border-radius: 12px; padding: 3px; }
+  .seg button { background: none; padding: 7px 14px; border-radius: 9px; font-size: 14px; font-weight: 500; color: var(--ink); }
+  .seg button.on { background: #fff; box-shadow: 0 1px 3px rgba(0,0,0,.1); font-weight: 650; }
+  .games { display: grid; grid-template-columns: repeat(2, 1fr); gap: 18px; }
+  .gw { display: grid; grid-template-columns: 148px 1fr; gap: 16px; padding: 14px; cursor: pointer; }
+  .gw .art { border-radius: 18px; overflow: hidden; aspect-ratio: 1; }
+  .gw .art img { transform: scale(1.35); }
+  .gw .info { display: flex; flex-direction: column; min-width: 0; padding: 4px 4px 2px 0; }
+  .gw h3 { font-size: 20px; font-weight: 750; letter-spacing: -0.02em; }
+  .gw .tag { font-size: 14px; color: var(--ink-2); margin-top: 2px; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
+  .gw .meta { display: flex; align-items: center; gap: 10px; margin-top: auto; padding-top: 10px; }
+  .gw .plats { display: flex; gap: 7px; color: var(--ink-3); }
+  .gw .plats svg { width: 16px; height: 16px; }
+  .gw .st { white-space: nowrap; font-size: 12px; font-weight: 650; padding: 3px 8px; border-radius: 7px; }
+  .gw .get { margin-left: auto; background: var(--fill); color: var(--blue); font-weight: 700; font-size: 15px; padding: 7px 18px; border-radius: 999px; }
+  .ring { position: absolute; right: 16px; top: 14px; font-size: 13px; color: var(--ink-3); font-weight: 600; }
+
+  /* Detail sheet */
+  .scrim, .sheet { display: none; }
+  body.detail .scrim { display: block; position: fixed; inset: 0; background: rgba(10,10,20,.28); z-index: 40; }
+  body.detail .sheet { display: block; position: fixed; z-index: 50; left: 50%; transform: translateX(-50%); width: min(720px,100%); top: 48px; bottom: 0;
+    background: #F4F5F8; border-radius: 28px 28px 0 0; overflow: auto; padding: 8px 18px 40px; }
+  .grab { width: 38px; height: 5px; background: #CFCFD6; border-radius: 3px; margin: 0 auto 14px; }
+  .sheet .cover { border-radius: 24px; overflow: hidden; aspect-ratio: 16/9; position: relative; }
+  .sheet .title { display: flex; align-items: center; gap: 14px; margin: 16px 2px; }
+  .sheet .title .ic { width: 64px; height: 64px; border-radius: 16px; overflow: hidden; }
+  .sheet .title .ic img { transform: scale(1.6); }
+  .sheet .title h2 { font-size: 26px; font-weight: 800; letter-spacing: -0.03em; }
+  .sheet .title p { color: var(--ink-2); font-size: 14px; }
+  .tiles { display: grid; grid-template-columns: repeat(4, 1fr); gap: 10px; }
+  .tile { background: #fff; border-radius: 20px; padding: 12px; aspect-ratio: 1; display: flex; flex-direction: column; justify-content: space-between; }
+  .tile .k { font-size: 12px; color: var(--ink-3); font-weight: 600; }
+  .tile .v { font-size: 22px; font-weight: 800; letter-spacing: -0.02em; }
+  .list { background: #fff; border-radius: 22px; margin-top: 14px; overflow: hidden; }
+  .li { display: flex; align-items: center; gap: 12px; padding: 13px 14px; }
+  .li + .li { border-top: 1px solid var(--line); }
+  .li .pi { width: 38px; height: 38px; border-radius: 11px; background: var(--fill); display: grid; place-items: center; }
+  .li .pi svg { width: 20px; height: 20px; }
+  .li .g { flex: 1; } .li .g div:last-child { color: var(--ink-2); font-size: 14px; }
+  .li .get { background: var(--blue); color: #fff; font-weight: 700; font-size: 15px; padding: 7px 18px; border-radius: 999px; }
+  .sheet h4 { font-size: 20px; font-weight: 750; margin: 22px 2px 8px; }
+  .sheet .p { color: var(--ink); font-size: 16px; margin: 0 2px; }
+
+  @media (max-width: 900px) {
+    .bento { grid-template-columns: repeat(2, 1fr); grid-auto-rows: 160px; gap: 14px; }
+    .games { grid-template-columns: 1fr; }
+  }
+  @media (max-width: 560px) {
+    body { font-size: 16px; }
+    .wrap { padding: 54px 16px 60px; }
+    .top .links { display: none; }
+    .bento { grid-auto-rows: calc((100vw - 32px - 14px) / 2); }
+    .profile { gap: 14px; }
+    .profile .face { width: 64px; height: 64px; font-size: 28px; }
+    .stack .chips span { font-size: 13px; padding: 4px 8px; }
+    .stack .chips span:nth-child(n+6) { display: none; }
+    .builds-w .plist { gap: 6px; }
+    .builds-w .plist div { padding: 10px 2px; font-size: 11px; }
+    .gw .meta { gap: 7px; }
+    .profile h1 { font-size: 22px; }
+    .profile p { font-size: 14px; }
+    .featured h2 { font-size: 24px; }
+    .featured .inner { left: 14px; right: 14px; bottom: 14px; flex-wrap: wrap; }
+    .featured .get { margin-left: 0; }
+    .num { font-size: 32px; }
+    .gw { grid-template-columns: 104px 1fr; gap: 12px; padding: 12px; }
+    .gw h3 { font-size: 18px; }
+    .tiles { grid-template-columns: repeat(2, 1fr); }
+    .tile { aspect-ratio: 2/1.1; }
+    body.detail .sheet { top: 54px; }
+  }
+  @media (prefers-reduced-motion: reduce) { * { transition: none !important; } }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <div class="top">
+    <div class="clock">Mozzie</div>
+    <nav class="links" aria-label="Main"><button>Games</button><button>Devlog</button><button>About</button><button style="background:var(--blue);color:#fff;font-weight:600">Contact</button></nav>
+  </div>
+
+  <section class="bento" id="bento"></section>
+
+  <div class="section-head">
+    <h2>Games</h2>
+    <div class="seg" role="group" aria-label="Filter by status"><button class="on">All</button><button>Released</button><button>Demo</button><button>Early access</button></div>
+  </div>
+  <section class="games" id="games"></section>
+</div>
+
+<div class="scrim"></div>
+<div class="sheet" id="sheet" role="dialog" aria-label="Game details"></div>
+
+<script src="shared.js"></script>
+<script>
+  const f = GAMES[0];
+  const total = GAMES.reduce((a, g) => a + g.downloads, 0);
+  const max = Math.max(...GAMES.map(g => g.downloads));
+  const plats = g => `<span class="plats">${g.platforms.map(p => `<span title="${PLATFORM_NAME[p]}">${ICONS[p]}</span>`).join('')}</span>`;
+  const st = { 'Released': ['#E7F6EE', '#1C7A47'], 'Playable Demo': ['#FFF2DB', '#8A5300'], 'Early Access': ['#E9EDFF', '#3B3FC9'] };
+
+  document.getElementById('bento').innerHTML = `
+    <article class="wd s2x1 profile">
+      <div class="face">K</div>
+      <div>
+        <h1>Kerem Güvenli</h1>
+        <p>Gameplay engineer making Unity games for PC and mobile.</p>
+        <span class="open"><i></i>Open to work</span>
+      </div>
+    </article>
+    <article class="wd s2x2 featured" tabindex="0">
+      <img src="${f.cover}" alt="">
+      <div class="shade"></div>
+      <span class="flag">Featured</span>
+      <div class="inner">
+        <div class="ic"><img src="${f.cover}" alt=""></div>
+        <div><h2>${f.title}</h2><p>${f.tagline}</p></div>
+        <button class="get">Get</button>
+      </div>
+    </article>
+    <article class="wd">
+      <div class="label"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M12 4v11m0 0-4.5-4.5M12 15l4.5-4.5M5 20h14"/></svg>Downloads</div>
+      <div class="num">${fmt(total)}</div><div>across ${GAMES.length} games</div>
+      <div class="bars">${[...GAMES].sort((a, b) => b.downloads - a.downloads).map(g => `<span style="height:${Math.max(14, g.downloads / max * 100)}%" title="${g.title}"></span>`).join('')}</div>
+    </article>
+    <article class="wd devlog">
+      <div class="label"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M5 4h11l3 3v13H5z"/><path d="M9 10h6M9 14h6"/></svg>Latest devlog</div>
+      <div class="date"><b>12</b><span>Dec</span></div>
+      <h3>Neon Velocity 2.0 adds night tracks and 120 fps mode</h3>
+    </article>
+    <article class="wd stack">
+      <div class="label"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="m12 3 9 5-9 5-9-5z"/><path d="m3 13 9 5 9-5"/></svg>Toolkit</div>
+      <div class="chips"><span>Unity 6</span><span>C#</span><span>URP</span><span>HDRP</span><span>Shader Graph</span><span>Blender</span></div>
+    </article>
+    <article class="wd s2x1 builds-w">
+      <div class="label"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><rect x="3" y="4" width="18" height="12" rx="2"/><path d="M8 20h8M12 16v4"/></svg>Builds you can download</div>
+      <div class="plist">${['windows','mac','linux','android','webgl'].map(p => `<div>${ICONS[p]}<b>${GAMES.filter(g => g.platforms.includes(p)).length}</b>${PLATFORM_NAME[p]}</div>`).join('')}</div>
+    </article>
+    <article class="wd contact" tabindex="0">
+      <svg viewBox="0 0 24 24" fill="currentColor"><path d="M3 6.5A2.5 2.5 0 0 1 5.5 4h13A2.5 2.5 0 0 1 21 6.5v11a2.5 2.5 0 0 1-2.5 2.5h-13A2.5 2.5 0 0 1 3 17.5zm2.2.3 6.8 5.4 6.8-5.4z"/></svg>
+      <div><h3>Say hello</h3><p>Usually replies in a day</p></div>
+    </article>`;
+
+  document.getElementById('games').innerHTML = GAMES.map(g => `
+    <article class="wd gw" tabindex="0">
+      <div class="art"><img src="${g.cover}" alt=""></div>
+      <div class="info">
+        <h3>${g.title}</h3>
+        <div class="tag">${g.tagline}</div>
+        <div class="meta">
+          <span class="st" style="background:${st[g.status][0]};color:${st[g.status][1]}">${g.status}</span>
+          ${plats(g)}
+          <button class="get">Get</button>
+        </div>
+      </div>
+      <span class="ring">★ ${g.rating}</span>
+    </article>`).join('');
+
+  document.getElementById('sheet').innerHTML = `
+    <div class="grab"></div>
+    <div class="cover"><img src="${f.cover}" alt=""></div>
+    <div class="title">
+      <div class="ic"><img src="${f.cover}" alt=""></div>
+      <div><h2>${f.title}</h2><p>${f.genre.join(', ')}</p></div>
+    </div>
+    <div class="tiles">
+      <div class="tile"><div class="k">Rating</div><div class="v">★ ${f.rating}</div></div>
+      <div class="tile"><div class="k">Downloads</div><div class="v">${fmt(f.downloads)}</div></div>
+      <div class="tile"><div class="k">Engine</div><div class="v" style="font-size:18px">${f.unity}<br><span style="color:var(--ink-3);font-weight:600;font-size:14px">${f.pipeline}</span></div></div>
+      <div class="tile"><div class="k">Size</div><div class="v">${f.size}</div></div>
+    </div>
+    <h4>Download</h4>
+    <div class="list">${f.platforms.map(p => `
+      <div class="li"><span class="pi">${ICONS[p]}</span><div class="g"><div style="font-weight:650">${PLATFORM_NAME[p]}</div><div>v${f.version} · ${f.size}</div></div><button class="get">Get</button></div>`).join('')}
+    </div>
+    <h4>About this game</h4>
+    <p class="p">${f.description}</p>`;
+
+  if (location.hash === '#detail') document.body.classList.add('detail');
+</script>
+</body>
+</html>

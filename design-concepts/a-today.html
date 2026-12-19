@@ -1,0 +1,282 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Concept A: Today</title>
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter:opsz,wght@14..32,400..800&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --bg: #F2F2F7; --card: #FFFFFF; --label: #1C1C1E; --secondary: #6E6E73;
+    --tertiary: #8E8E93; --sep: #E5E5EA; --fill: #EEEEF0; --accent: #0071E3; --green: #248A3D;
+    --r-xl: 28px; --r-l: 20px; --r-m: 14px;
+  }
+  * { box-sizing: border-box; margin: 0; }
+  body { background: var(--bg); color: var(--label); font: 17px/1.47 Inter, -apple-system, system-ui, sans-serif;
+    -webkit-font-smoothing: antialiased; letter-spacing: -0.01em; }
+  img { display: block; width: 100%; height: 100%; object-fit: cover; }
+  button { font: inherit; border: 0; cursor: pointer; }
+  :focus-visible { outline: 3px solid color-mix(in srgb, var(--accent) 55%, transparent); outline-offset: 2px; }
+
+  /* Nav bar: translucent like UINavigationBar */
+  .nav { position: sticky; top: 0; z-index: 20; backdrop-filter: saturate(180%) blur(20px);
+    background: rgba(242,242,247,.78); border-bottom: .5px solid rgba(60,60,67,.18); }
+  .nav-in { max-width: 1120px; margin: 0 auto; padding: 0 24px; height: 56px; display: flex; align-items: center; gap: 16px; }
+  .brand { display: flex; align-items: center; gap: 10px; font-weight: 700; font-size: 17px; }
+  .avatar { width: 32px; height: 32px; border-radius: 50%; background: linear-gradient(135deg,#5E5CE6,#0A84FF);
+    color: #fff; display: grid; place-items: center; font-size: 15px; font-weight: 700; }
+  .nav-links { margin-left: auto; display: flex; gap: 4px; }
+  .nav-links button { background: none; color: var(--label); padding: 8px 14px; border-radius: 999px; font-size: 15px; font-weight: 500; }
+  .nav-links button:hover { background: var(--fill); }
+  .nav-links .primary { background: var(--accent); color: #fff; font-weight: 600; }
+  .nav-links .primary:hover { background: #0062C4; }
+
+  main { max-width: 1120px; margin: 0 auto; padding: 28px 24px 120px; }
+  .eyebrow-date { color: var(--secondary); font-size: 15px; font-weight: 500; }
+  h1 { font-size: 40px; line-height: 1.1; font-weight: 800; letter-spacing: -0.025em; margin: 2px 0 24px; }
+  h2 { font-size: 24px; font-weight: 700; letter-spacing: -0.02em; }
+
+  /* Today card */
+  .today { position: relative; border-radius: var(--r-xl); overflow: hidden; background: #000; color: #fff;
+    box-shadow: 0 10px 40px rgba(0,0,0,.12); aspect-ratio: 16/7.2; cursor: pointer; transition: transform .25s ease; }
+  .today:active { transform: scale(.985); }
+  .today img { position: absolute; inset: 0; }
+  .today .shade { position: absolute; inset: 0; background: linear-gradient(to top, rgba(0,0,0,.72) 0%, rgba(0,0,0,.15) 45%, transparent 70%); }
+  .today .copy { position: absolute; left: 32px; right: 32px; bottom: 28px; display: flex; align-items: flex-end; gap: 24px; }
+  .today .kicker { font-size: 13px; font-weight: 600; opacity: .85; margin-bottom: 4px; }
+  .today h3 { font-size: 44px; line-height: 1.02; font-weight: 800; letter-spacing: -0.03em; }
+  .today p { font-size: 17px; opacity: .92; max-width: 46ch; margin-top: 8px; }
+  .today .ctas { margin-left: auto; display: flex; gap: 10px; flex-shrink: 0; }
+  .btn-get { background: var(--fill); color: var(--accent); font-weight: 700; font-size: 15px; padding: 7px 20px; border-radius: 999px; }
+  .today .btn-get { background: #fff; color: #000; padding: 11px 22px; }
+  .btn-ghost { background: rgba(255,255,255,.22); color: #fff; font-weight: 600; font-size: 15px; padding: 11px 20px; border-radius: 999px;
+    backdrop-filter: blur(12px); display: flex; align-items: center; gap: 8px; }
+
+  /* Controls */
+  .controls { display: flex; gap: 12px; align-items: center; margin: 40px 0 16px; flex-wrap: wrap; }
+  .controls h2 { margin-right: auto; }
+  .seg { display: inline-flex; background: #E3E3E8; border-radius: 10px; padding: 2px; }
+  .seg button { background: none; padding: 6px 14px; border-radius: 8px; font-size: 14px; font-weight: 500; color: var(--label); }
+  .seg button[aria-pressed="true"] { background: #fff; box-shadow: 0 1px 3px rgba(0,0,0,.12), 0 1px .5px rgba(0,0,0,.04); font-weight: 600; }
+  .search { display: flex; align-items: center; gap: 6px; background: #E3E3E8; border-radius: 10px; padding: 0 10px; height: 36px; width: 240px; color: var(--tertiary); font-size: 16px; }
+  .search svg { width: 16px; height: 16px; }
+
+  /* Cards grid */
+  .grid { display: grid; grid-template-columns: repeat(2, 1fr); gap: 20px; }
+  .card { background: var(--card); border-radius: var(--r-l); overflow: hidden; cursor: pointer; box-shadow: 0 1px 2px rgba(0,0,0,.04); }
+  .card .shot { aspect-ratio: 16/8; }
+  .app-row { display: flex; align-items: center; gap: 14px; padding: 14px 16px 16px; }
+  .icon { width: 60px; height: 60px; border-radius: var(--r-m); overflow: hidden; flex-shrink: 0; box-shadow: inset 0 0 0 .5px rgba(0,0,0,.1); }
+  .icon img { transform: scale(1.6); }
+  .app-row .meta { min-width: 0; flex: 1; }
+  .app-row .t { font-weight: 600; font-size: 17px; }
+  .app-row .s { color: var(--secondary); font-size: 14px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .platforms { display: flex; gap: 6px; margin-top: 4px; color: var(--tertiary); }
+  .platforms svg { width: 14px; height: 14px; }
+  .status { white-space: nowrap; font-size: 12px; font-weight: 600; padding: 2px 8px; border-radius: 6px; background: #E8F5EC; color: var(--green); }
+  .status.demo { background: #FFF4E0; color: #9A5B00; }
+  .status.ea { background: #EAF1FF; color: #0057B8; }
+
+  /* Inset grouped list */
+  .group-title { color: var(--secondary); font-size: 13px; margin: 40px 16px 8px; }
+  .group { background: var(--card); border-radius: var(--r-l); overflow: hidden; }
+  .row { display: flex; align-items: center; gap: 14px; padding: 12px 16px; position: relative; }
+  .row + .row::before { content: ""; position: absolute; top: 0; left: 90px; right: 0; height: .5px; background: var(--sep); }
+  .row .icon { width: 58px; height: 58px; }
+  .about { display: grid; grid-template-columns: 1fr 1fr; gap: 20px; margin-top: 20px; }
+  .about .group { padding: 20px; }
+  .about p { color: var(--secondary); font-size: 15px; margin-top: 6px; }
+  .chips { display: flex; gap: 8px; flex-wrap: wrap; margin-top: 12px; }
+  .chip { background: var(--fill); padding: 5px 12px; border-radius: 999px; font-size: 14px; font-weight: 500; }
+
+  /* Tab bar (mobile only) */
+  .tabbar { display: none; }
+
+  /* Detail sheet */
+  .scrim { position: fixed; inset: 0; background: rgba(0,0,0,.3); z-index: 40; display: none; }
+  .sheet { position: fixed; z-index: 50; left: 50%; top: 40px; bottom: 0; width: min(760px, 100%); transform: translateX(-50%);
+    background: var(--bg); border-radius: 14px 14px 0 0; overflow: auto; display: none; box-shadow: 0 -10px 40px rgba(0,0,0,.2); }
+  body.detail .scrim, body.detail .sheet { display: block; }
+  .grabber { width: 36px; height: 5px; border-radius: 3px; background: #C7C7CC; margin: 8px auto; }
+  .sheet .hero { margin: 0 16px; border-radius: var(--r-l); overflow: hidden; aspect-ratio: 16/8; }
+  .sheet .head { display: flex; gap: 16px; align-items: center; padding: 20px; }
+  .sheet .head .icon { width: 96px; height: 96px; border-radius: 22px; }
+  .sheet .head h2 { font-size: 26px; }
+  .sheet .head .s { color: var(--secondary); font-size: 15px; }
+  .sheet .head .btn-get { background: var(--accent); color: #fff; margin-top: 10px; display: inline-block; padding: 8px 24px; }
+  .stats { display: grid; grid-template-columns: repeat(4,1fr); margin: 0 20px; border-top: .5px solid var(--sep); border-bottom: .5px solid var(--sep); padding: 12px 0; }
+  .stats > div { text-align: center; position: relative; }
+  .stats > div + div::before { content: ""; position: absolute; left: 0; top: 15%; height: 70%; width: .5px; background: var(--sep); }
+  .stats .k { color: var(--tertiary); font-size: 11px; font-weight: 600; }
+  .stats .v { font-size: 20px; font-weight: 700; color: var(--secondary); }
+  .stats .u { color: var(--tertiary); font-size: 12px; }
+  .shots { display: flex; gap: 10px; overflow-x: auto; padding: 20px; scroll-snap-type: x mandatory; }
+  .shots div { flex: 0 0 72%; aspect-ratio: 16/9; border-radius: 16px; overflow: hidden; scroll-snap-align: start; }
+  .sheet section { padding: 0 20px 20px; }
+  .sheet section > p { color: var(--label); font-size: 16px; margin-top: 6px; max-width: 62ch; }
+  .dl .row .pi { width: 36px; height: 36px; border-radius: 9px; background: var(--fill); display: grid; place-items: center; color: var(--label); }
+  .dl .row .pi svg { width: 20px; height: 20px; }
+  .dl .row + .row::before { left: 66px; }
+  .dl .btn-get { margin-left: auto; }
+
+  @media (max-width: 720px) {
+    body { font-size: 16px; }
+    .nav-links { display: none; }
+    .nav-in { height: 52px; padding: 0 16px; }
+    main { padding: 16px 16px 120px; }
+    h1 { font-size: 34px; margin-bottom: 16px; }
+    .today { aspect-ratio: 1/1.08; border-radius: 24px; }
+    .today .copy { left: 20px; right: 20px; bottom: 20px; flex-direction: column; align-items: flex-start; gap: 14px; }
+    .today h3 { font-size: 34px; }
+    .today p { font-size: 15px; }
+    .today .ctas { margin-left: 0; }
+    .controls { margin-top: 28px; }
+    .controls h2 { width: 100%; }
+    .search { width: 100%; order: 3; }
+    .seg { width: 100%; }
+    .seg button { flex: 1; padding: 6px 4px; font-size: 13px; }
+    .grid { grid-template-columns: 1fr; gap: 16px; }
+    .about { grid-template-columns: 1fr; }
+    .tabbar { display: flex; position: fixed; bottom: 0; left: 0; right: 0; z-index: 30; justify-content: space-around;
+      padding: 8px 0 30px; background: rgba(249,249,249,.85); backdrop-filter: saturate(180%) blur(20px); border-top: .5px solid rgba(60,60,67,.2); }
+    .tabbar button { background: none; display: flex; flex-direction: column; align-items: center; gap: 2px; font-size: 10px; font-weight: 500; color: var(--tertiary); min-width: 64px; }
+    .tabbar button.on { color: var(--accent); }
+    .tabbar svg { width: 26px; height: 26px; }
+    .sheet { top: 52px; width: 100%; }
+    .sheet .head .icon { width: 84px; height: 84px; }
+    .stats .v { font-size: 17px; }
+    .shots div { flex-basis: 84%; }
+  }
+  @media (prefers-reduced-motion: reduce) { * { transition: none !important; } }
+</style>
+</head>
+<body>
+<header class="nav">
+  <div class="nav-in">
+    <div class="brand"><span class="avatar">M</span>Mozzie</div>
+    <nav class="nav-links" aria-label="Main">
+      <button>Games</button><button>About</button><button class="primary">Contact</button>
+    </nav>
+  </div>
+</header>
+
+<main>
+  <div class="eyebrow-date">Unity games by Kerem Güvenli</div>
+  <h1>Games</h1>
+
+  <article class="today" id="today" tabindex="0"></article>
+
+  <div class="controls">
+    <h2>All games</h2>
+    <div class="seg" role="group" aria-label="Filter by status">
+      <button aria-pressed="true">All</button><button aria-pressed="false">Released</button><button aria-pressed="false">Demo</button><button aria-pressed="false">Early access</button>
+    </div>
+    <label class="search"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg>Search games</label>
+  </div>
+  <div class="grid" id="grid"></div>
+
+  <div class="group-title">Top downloads</div>
+  <div class="group" id="list"></div>
+
+  <div class="about">
+    <div class="group">
+      <h2>About me</h2>
+      <p>Gameplay engineer building Unity games for PC and mobile. I care about game feel, readable shaders and frame budgets.</p>
+      <div class="chips"><span class="chip">Unity 6</span><span class="chip">C#</span><span class="chip">URP</span><span class="chip">HDRP</span><span class="chip">Shader Graph</span></div>
+    </div>
+    <div class="group">
+      <h2>Work with me</h2>
+      <p>Open to gameplay programming roles, contract work and game jams.</p>
+      <div class="chips"><button class="btn-get" style="background:var(--accent);color:#fff;padding:9px 20px">Send an email</button><button class="btn-get" style="padding:9px 20px">Copy address</button></div>
+    </div>
+  </div>
+</main>
+
+<nav class="tabbar" aria-label="Tabs">
+  <button class="on"><svg viewBox="0 0 24 24" fill="currentColor"><path d="M7 7h10a5 5 0 0 1 4.9 6l-.8 4a2.6 2.6 0 0 1-4.4 1.3L14.4 16H9.6l-2.3 2.3A2.6 2.6 0 0 1 2.9 17l-.8-4A5 5 0 0 1 7 7zm1 3v1.5H6.5v2H8V15h2v-1.5h1.5v-2H10V10zm8.5 1a1.2 1.2 0 1 0 0 2.4 1.2 1.2 0 0 0 0-2.4z"/></svg>Games</button>
+  <button><svg viewBox="0 0 24 24" fill="currentColor"><circle cx="12" cy="8" r="4.5"/><path d="M3.5 20.5c0-4 3.8-6.5 8.5-6.5s8.5 2.5 8.5 6.5z"/></svg>About</button>
+  <button><svg viewBox="0 0 24 24" fill="currentColor"><path d="M3 6.5A2.5 2.5 0 0 1 5.5 4h13A2.5 2.5 0 0 1 21 6.5v11a2.5 2.5 0 0 1-2.5 2.5h-13A2.5 2.5 0 0 1 3 17.5zm2.2.3 6.8 5.4 6.8-5.4z"/></svg>Contact</button>
+</nav>
+
+<div class="scrim"></div>
+<div class="sheet" role="dialog" aria-label="Game details" id="sheet"></div>
+
+<script src="shared.js"></script>
+<script>
+  const statusClass = s => s === 'Playable Demo' ? 'demo' : s === 'Early Access' ? 'ea' : '';
+  const plats = g => `<div class="platforms">${g.platforms.map(p => `<span title="${PLATFORM_NAME[p]}">${ICONS[p]}</span>`).join('')}</div>`;
+  const f = GAMES[0];
+
+  document.getElementById('today').innerHTML = `
+    <img src="${f.cover}" alt="">
+    <div class="shade"></div>
+    <div class="copy">
+      <div>
+        <div class="kicker">Featured · ${f.status}</div>
+        <h3>${f.title}</h3>
+        <p>${f.tagline}</p>
+      </div>
+      <div class="ctas">
+        <button class="btn-ghost"><svg width="14" height="14" viewBox="0 0 24 24" fill="currentColor"><path d="M7 4v16l13-8z"/></svg>Trailer</button>
+        <button class="btn-get">Get</button>
+      </div>
+    </div>`;
+
+  document.getElementById('grid').innerHTML = GAMES.slice(1).concat(GAMES[0]).map(g => `
+    <article class="card" tabindex="0">
+      <div class="shot"><img src="${g.cover}" alt=""></div>
+      <div class="app-row">
+        <div class="icon"><img src="${g.cover}" alt=""></div>
+        <div class="meta">
+          <div class="t">${g.title} <span class="status ${statusClass(g.status)}">${g.status}</span></div>
+          <div class="s">${g.tagline}</div>
+          ${plats(g)}
+        </div>
+        <button class="btn-get">Get</button>
+      </div>
+    </article>`).join('');
+
+  document.getElementById('list').innerHTML = [...GAMES].sort((a, b) => b.downloads - a.downloads).map((g, i) => `
+    <div class="row">
+      <div class="icon"><img src="${g.cover}" alt=""></div>
+      <div class="meta" style="flex:1;min-width:0">
+        <div style="font-weight:600">${g.title}</div>
+        <div style="color:var(--secondary);font-size:14px">${g.genre.join(', ')}</div>
+        <div style="color:var(--tertiary);font-size:13px">${fmt(g.downloads)} downloads · ★ ${g.rating}</div>
+      </div>
+      <button class="btn-get">Get</button>
+    </div>`).join('');
+
+  document.getElementById('sheet').innerHTML = `
+    <div class="grabber"></div>
+    <div class="hero"><img src="${f.cover}" alt=""></div>
+    <div class="head">
+      <div class="icon"><img src="${f.cover}" alt=""></div>
+      <div>
+        <h2>${f.title}</h2>
+        <div class="s">${f.genre.join(', ')}</div>
+        <button class="btn-get">Download</button>
+      </div>
+    </div>
+    <div class="stats">
+      <div><div class="k">RATING</div><div class="v">${f.rating}</div><div class="u">★★★★★</div></div>
+      <div><div class="k">DOWNLOADS</div><div class="v">${fmt(f.downloads)}</div><div class="u">all builds</div></div>
+      <div><div class="k">ENGINE</div><div class="v">${f.unity}</div><div class="u">${f.pipeline}</div></div>
+      <div><div class="k">SIZE</div><div class="v">${f.size.split(' ')[0]}</div><div class="u">${f.size.split(' ')[1]}</div></div>
+    </div>
+    <div class="shots">${GAMES.map(g => `<div><img src="${g.cover}" alt=""></div>`).join('')}</div>
+    <section><h2>About this game</h2><p>${f.description} Explore six biomes, master 40+ abilities and face the Rift Wardens in hand-crafted boss fights.</p></section>
+    <section class="dl"><h2 style="margin-bottom:10px">Downloads</h2>
+      <div class="group">${f.platforms.map(p => `
+        <div class="row"><span class="pi">${ICONS[p]}</span>
+          <div><div style="font-weight:600">${PLATFORM_NAME[p]}</div><div style="color:var(--secondary);font-size:14px">Version ${f.version} · ${f.size}</div></div>
+          <button class="btn-get">Get</button></div>`).join('')}
+      </div>
+    </section>
+    <section><h2>What’s new</h2><p style="color:var(--secondary);font-size:14px;margin-top:2px">Version ${f.version}</p><p>New boss arena, faster loading and controller remapping.</p></section>`;
+
+  if (location.hash === '#detail') document.body.classList.add('detail');
+</script>
+</body>
+</html>
